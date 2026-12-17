@@ -194,7 +194,7 @@ footer{color:var(--mute);font-size:14px;padding:28px 0 40px}
     <button class="tab" role="tab" aria-selected="false" data-v="quiz"><span class="n">2</span>Nghe chọn nghĩa</button>
     <button class="tab" role="tab" aria-selected="false" data-v="speak"><span class="n">3</span>Luyện nói câu</button>
     <button class="tab" role="tab" aria-selected="false" data-v="dlg" id="tabDlg" hidden><span class="n">4</span>Hội thoại mẫu</button>
-    <button class="tab" role="tab" aria-selected="false" data-v="talk"><span class="n" id="nTalk">4</span>Hội thoại với AI</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="talk" id="tabTalk"><span class="n" id="nTalk">4</span>Hội thoại với AI</button>
     <button class="tab" role="tab" aria-selected="false" data-v="list">Danh sách từ</button>
     <button class="tab" role="tab" aria-selected="false" data-v="test">Kiểm tra</button>
   </div>
@@ -1178,7 +1178,7 @@ async function flush(){if(saving||!dirty||!dbDoc)return;saving=true;dirty=false;
 const les=()=>L.find(l=>l.id===S.les)||L[0];
 const list=()=>les().w;
 function cur(){const l=list();if(S.idx>=l.length)S.idx=0;return l[S.idx]}
-const lesDone=l=>l.w.every(w=>S.learned[w.id])&&!!S.talk[l.id];
+const lesDone=l=>l.w.every(w=>S.learned[w.id])&&(!(window.claude&&window.claude.use)||!!S.talk[l.id]);
 
 // ---------- speech out ----------
 let tts=null;
@@ -1516,7 +1516,7 @@ $("bSlow").onclick=()=>speak(cur().en,true);
 $("cVi").onclick=()=>$("cVi").classList.remove("hid");
 $("cUses").addEventListener("click",e=>{if(grClick(e))return;const p=e.target.closest("[data-ex]");if(p){speak(cur().xs[+p.dataset.ex].en);return}const r=e.target.closest("[data-pr]");if(r){S.mode=r.dataset.pr==="0"?"ex":"ex2";save();renderCard();$("bMic").scrollIntoView({block:"center",behavior:"smooth"})}});
 $("bPrev").onclick=()=>go(-1);$("bNext").onclick=()=>go(1);
-$("bKnow").onclick=()=>{S.learned[cur().id]=true;if(S.weak)delete S.weak[cur().id];save();renderTopics();if(S.idx===list().length-1&&list().every(w=>S.learned[w.id])){renderCard();$("sNote").textContent="Bạn đã thuộc hết từ của bài này. Tiếp theo: bước 2 Nghe chọn nghĩa, bước 3 Luyện nói câu, bước 4 Hội thoại với AI.";return}go(1)};
+$("bKnow").onclick=()=>{S.learned[cur().id]=true;if(S.weak)delete S.weak[cur().id];save();renderTopics();if(S.idx===list().length-1&&list().every(w=>S.learned[w.id])){renderCard();$("sNote").textContent="Bạn đã thuộc hết từ của bài này. Tiếp theo: bước 2 Nghe chọn nghĩa, bước 3 Luyện nói câu"+(inArt?", bước 4 Hội thoại với AI":"")+".";return}go(1)};
 $("bAgain").onclick=()=>{delete S.learned[cur().id];save();renderTopics();go(1)};
 const cardMic=()=>{$("sHeard").textContent="";$("sScore").textContent="";micStart($("bMic"),"Bấm rồi đọc",t=>$("sHeard").textContent=t,grade,m=>$("sNote").textContent=m)};
 $("bMic").onclick=cardMic;
@@ -1573,7 +1573,7 @@ $("v-talk").addEventListener("click",e=>{const p=e.target.closest("[data-sp]");i
 document.addEventListener("keydown",e=>{if(S.view!=="card"||e.target.closest("input,textarea"))return;if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1);else if(e.key===" "){e.preventDefault();speak(cur().en)}else if(e.key==="m"||e.key==="M")cardMic();else if(e.key==="Enter")$("cVi").classList.remove("hid")});
 
 setTimeout(()=>{if(!dictChecked){dictChecked=true;micBan();renderCard()}},4000);micBan();
-$("lvl").innerHTML=LVS.map(v=>'<button data-lv="'+v+'" aria-pressed="false">Level '+v+"</button>").join("");renderTopics();renderCard();renderList();if(S.view==="dlg"&&!hasDlg(les()))S.view="card";setView(S.view||"card");
+$("lvl").innerHTML=LVS.map(v=>'<button data-lv="'+v+'" aria-pressed="false">Level '+v+"</button>").join("");renderTopics();renderCard();renderList();if(!inArt){$("tabTalk").hidden=true;if(S.view==="talk")S.view="card"}if(S.view==="dlg"&&!hasDlg(les()))S.view="card";setView(S.view||"card");
 
 // ---------- Claude capabilities (only when opened as a claude.ai link) ----------
 if(window.claude&&window.claude.use){

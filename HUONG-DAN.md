@@ -41,7 +41,7 @@ https://claude.ai/artifact/9YnF16A6sAoHHoGnDRp6s9
 2. Nghe chọn nghĩa
 3. Luyện nói câu
 4. Hội thoại mẫu (từ Level 2)
-5. Hội thoại với AI
+5. Hội thoại với AI (chỉ có khi mở bằng link Claude; bản web GitHub và bản mở file trong máy ẩn bước này)
 
 Thêm vào đó:
 - **Danh sách từ:** tìm kiếm và đánh dấu Đã thuộc.
