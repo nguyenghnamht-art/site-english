@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site English</title>
+<meta name="claude:search" content="Ứng dụng học từ vựng tiếng Anh kỹ thuật xây dựng ngầm chia thành các level và bài học, có bài kiểm tra 10 câu nghe, chọn và nói trên những từ đã thuộc: cọc khoan nhồi, tường vây, đào đất và hầm, bê tông, an toàn, họp và báo cáo. Level 2 thêm từ về thời gian, câu giao tiếp ngắn và hội thoại mẫu dài. Mỗi câu có giải thích ngữ pháp. Mỗi bài có thẻ từ với hình minh họa vẽ đơn giản, phiên âm, nghĩa và câu sử dụng, bài nghe chọn nghĩa, luyện nói từng câu có chỉ lỗi từng từ, và bài hội thoại nhập vai với AI dùng các từ vừa học. Người học nghe phát âm, đọc vào mic để chấm điểm. Giao diện như biển báo công trường màu vàng an toàn.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool for a site engineer, plain and sturdy
+   IDEA a construction site sign board: safety yellow, hazard stripe, condensed signage letters; lessons like a work sequence
+   PICTURE the big flash card / the conversation board, both set like site boards
+   COLOUR safety yellow #ffc400 band, ink #16181b, concrete ground, signal green for correct, red-orange for misses
+   TYPE Barlow Condensed 700 display + Barlow text
+   LAYOUT yellow header with topics; lesson strip; steps as tabs; card or chat full width; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#e9e7e1,#121315);--ink:light-dark(#16181b,#eeece6);--card:light-dark(#ffffff,#1d1f22);--mute:light-dark(#5d5f63,#a4a6aa);--line:light-dark(#d3d0c8,#33363a);--yel:#ffc400;--yelk:#16181b;--ok:light-dark(#0f8a4a,#3fcf83);--bad:light-dark(#c8371e,#ff7a5c);--soft:light-dark(#f6f4ee,#25282c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2b7bff;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,4vw)}
+header{background:var(--yel);color:var(--yelk)}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;padding-top:22px;padding-bottom:14px}
+h1{font:700 clamp(34px,6vw,50px)/1.02 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0}
+h3{margin:0 0 8px;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.sub{margin:4px 0 0;font-weight:500}
+.meter{min-width:220px;flex:0 1 300px}
+.meter b{font:700 28px/1 "Barlow Condensed",sans-serif}
+.bar{height:12px;background:rgba(0,0,0,.15);margin-top:6px}
+.bar i{display:block;height:100%;background:var(--yelk);width:0;transition:width .3s}
+.stripe{height:12px;background:repeating-linear-gradient(-45deg,var(--yelk) 0 14px,var(--yel) 14px 28px)}
+.lvl{display:flex;width:max-content;overflow-x:auto;max-width:calc(100% - 32px);margin:0 max(16px,4vw) 12px;padding:0;border-color:var(--yelk)}
+.lvl button{flex:none;min-height:42px;padding:6px 14px;color:var(--yelk)}
+.lvl button[aria-pressed=true]{background:var(--yelk);color:var(--yel)}
+.gr{margin-top:6px;font-size:15px;background:var(--soft);border-left:4px solid var(--yel);padding:8px 10px}
+.gr p{margin:0 0 4px}
+.gr b{font-weight:700}
+.gr .ai{white-space:pre-wrap;margin-top:6px}
+.dl{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.dl li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 8px;padding:8px 10px 8px 4px;border:1px solid var(--line);max-width:92%}
+.dl li.me{justify-self:end;border-color:var(--ink);background:color-mix(in srgb,var(--yel) 12%,var(--card))}
+.dl li.now{outline:3px solid var(--yel)}
+.dl .sp{font-weight:600;font-size:14px;color:var(--mute)}
+.dl .tools{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.dl .res{grid-column:2}
+.dl .gr{grid-column:2}
+.uses .gr{grid-column:1/-1;margin:2px 0 0 4px}
+.weakw{border-color:var(--bad)!important;color:var(--bad);cursor:pointer}
+.badge.bad{background:var(--bad)}
+.wk{display:block;color:var(--bad);font-size:12px;font-weight:600}
+.topics{display:flex;gap:8px;overflow-x:auto;padding-bottom:16px;scrollbar-width:thin}
+.chip{flex:none;border:2px solid var(--yelk);background:transparent;padding:8px 14px;min-height:44px;font-weight:600;border-radius:2px;white-space:nowrap}
+.chip small{opacity:.7;margin-left:6px}
+.chip[aria-pressed=true]{background:var(--yelk);color:var(--yel)}
+.lessons{display:flex;gap:8px;overflow-x:auto;padding:18px 0 6px;scrollbar-width:thin}
+.les{flex:none;border:2px solid var(--line);background:var(--card);padding:6px 14px;min-height:52px;text-align:left;border-radius:2px;line-height:1.2}
+.les b{display:block;font:700 19px/1.1 "Barlow Condensed",sans-serif}
+.les small{color:var(--mute);font-size:13px}
+.les[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -4px 0 var(--yel)}
+.les.done b::after{content:" ✓";color:var(--ok)}
+.lhead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-top:10px}
+.lhead h2{margin:0;font:700 clamp(26px,4vw,34px)/1.1 "Barlow Condensed",sans-serif}
+.lhead p{margin:0;color:var(--mute)}
+.tabs{display:flex;gap:4px;margin:14px 0 14px;border-bottom:2px solid var(--line);overflow-x:auto}
+.tab{flex:none;border:0;background:none;padding:10px 14px;min-height:44px;font-weight:600;color:var(--mute);border-bottom:4px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.tab .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--yel);color:var(--yelk);font-size:13px;margin-right:6px}
+[hidden]{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);padding:clamp(18px,4vw,40px);position:relative}
+.cardhead{display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-weight:500;font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,24vw,220px);gap:20px;align-items:center}
+.pic{aspect-ratio:1;background:#f4f1ea;border:2px solid var(--ink);padding:6px;border-radius:2px}
+.pic svg{width:100%;height:100%;display:block}
+.pic.sm{width:64px;padding:3px;border-width:1px}
+.pic.md{width:110px;flex:none}
+.word{font:700 clamp(44px,9vw,88px)/1 "Barlow Condensed",sans-serif;margin:18px 0 6px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.ipa{font-size:20px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:2px solid var(--ink);background:var(--card);min-height:46px;padding:8px 16px;font-weight:600;border-radius:2px;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:var(--soft)}
+.btn.dark{background:var(--ink);color:var(--card)}
+.btn.yel{background:var(--yel);color:var(--yelk);border-color:var(--yelk)}
+.btn.rec{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn svg{width:20px;height:20px;flex:none}
+.meaning{margin-top:20px;padding-top:18px;border-top:2px dashed var(--line)}
+.vi{font:600 26px/1.2 Barlow,sans-serif}
+.hid{filter:blur(9px);user-select:none;cursor:pointer}
+.uses{margin-top:22px}
+.uses ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.uses li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 10px;align-items:center;border:1px solid var(--line);padding:8px 10px 8px 4px}
+.en{font-size:19px;font-weight:600}
+.en b{background:color-mix(in srgb,var(--yel) 45%,transparent);font-weight:700;padding:0 2px}
+.tv{color:var(--mute);font-size:16px}
+.mini{border:2px solid var(--line);background:var(--card);min-height:40px;padding:4px 10px;font-weight:600;font-size:14px;border-radius:2px;white-space:nowrap}
+.mini:hover{border-color:var(--ink)}
+.say{margin-top:22px;background:var(--soft);padding:16px;border-left:6px solid var(--yel)}
+.heard{margin:12px 0 0;font-size:18px;min-height:1.6em}
+.heard .w{padding:0 2px}
+.heard .y{color:var(--ok);font-weight:600}
+.heard .n{color:var(--bad);text-decoration:underline wavy}
+.score{font:700 44px/1 "Barlow Condensed",sans-serif}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+.nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.badge{display:inline-block;padding:2px 8px;font-size:13px;font-weight:600;background:var(--ok);color:#fff;border-radius:2px}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:2px}
+.seg button{border:0;background:none;padding:6px 12px;min-height:40px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.quiz .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.opt{border:2px solid var(--line);background:var(--card);padding:14px;min-height:64px;text-align:left;font-size:18px;font-weight:500;border-radius:2px}
+.opt:hover{border-color:var(--ink)}
+.opt.y{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.opt.n{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.qinfo{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--mute);font-weight:500}
+.big{font:700 clamp(30px,6vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:14px 0 4px}
+.scene{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;border-bottom:2px dashed var(--line);padding-bottom:16px}
+.scene p{margin:0}
+.who{font-weight:600}
+.tw{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tw span{border:1px solid var(--line);padding:2px 8px;font-size:15px;border-radius:2px}
+.tw span.u{background:var(--ok);border-color:var(--ok);color:#fff}
+.log{display:grid;gap:12px;margin:16px 0;max-height:60vh;overflow-y:auto;padding-right:4px}
+.msg{max-width:88%;padding:10px 14px;border-radius:2px}
+.msg.ai{background:var(--soft);border-left:6px solid var(--yel);justify-self:start}
+.msg.me{background:var(--ink);color:var(--card);justify-self:end}
+.msg .tv{font-size:15px}
+.msg.me .fb{color:var(--ink)}
+.fb{justify-self:end;max-width:88%;font-size:15px;border:1px solid var(--line);padding:8px 12px;background:var(--card)}
+.fb.ok{border-color:var(--ok)}
+.fb b{color:var(--ok)}
+.fb.fix b{color:var(--bad)}
+.hint{font-size:15px;border:1px dashed var(--mute);padding:8px 12px;justify-self:start;max-width:88%}
+.ctrls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+textarea{width:100%;min-height:56px;font-size:16px;padding:10px 12px;border:2px solid var(--line);background:var(--card);border-radius:2px;resize:vertical}
+.done-box{border:2px solid var(--ok);padding:14px;margin-top:12px}
+.search{width:100%;max-width:420px;font-size:16px;padding:10px 12px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:2px;min-height:46px}
+.scroll{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td .ipa{font-size:15px}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.play{border:0;background:none;width:44px;height:44px;display:grid;place-items:center}
+.play svg{width:22px;height:22px}
+.ck{width:22px;height:22px;accent-color:var(--ok)}
+.al{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;font-size:19px}
+.al span{padding:2px 6px;border-radius:2px}
+.al .y{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.al .s{background:color-mix(in srgb,var(--bad) 18%,transparent);border-bottom:3px solid var(--bad)}
+.al .d{border:2px dashed var(--bad);color:var(--bad)}
+.al .x{text-decoration:line-through;color:var(--mute)}
+.errs{margin:0;padding-left:20px}
+.errs li{margin:4px 0}
+.dots{display:inline-block;animation:bl 1s steps(4) infinite}
+@keyframes bl{50%{opacity:.3}}
+footer{color:var(--mute);font-size:14px;padding:28px 0 40px}
+@media(max-width:480px){.hero{grid-template-columns:minmax(0,1fr)}.hero .pic{order:-1;width:150px}}
+@media(max-width:600px){.quiz .opts{grid-template-columns:minmax(0,1fr)}.hideS{display:none}th,td{padding:8px 4px}.top{padding-top:16px}.scene,.ctrls{grid-template-columns:minmax(0,1fr)}.msg,.fb,.hint{max-width:100%}.uses li{grid-template-columns:44px minmax(0,1fr)}.uses .mini{grid-column:2;justify-self:start}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}.dots{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div>
+      <h1>Site English</h1>
+      <p class="sub">Từ vựng hằng ngày cho công trường ngầm: học, nghe, rồi nói chuyện.</p>
+    </div>
+    <div class="meter" aria-live="polite">
+      <div><span id="mLv"></span><b id="mLearn">0</b> / <span id="mTotal">0</span> từ đã thuộc · <span id="mLes">0</span> bài xong</div>
+      <div class="bar"><i id="mBar"></i></div>
+    </div>
+  </div>
+  <div class="wrap lvl seg" id="lvl" role="group" aria-label="Cấp độ"></div>
+  <div class="wrap topics" id="topics" role="group" aria-label="Chủ đề"></div>
+  <div class="stripe"></div>
+</header>
+
+<main class="wrap">
+  <div id="micBan" class="say" hidden style="margin-top:16px;border-left-color:var(--bad)">
+    <h3>Micro không dùng được ở đây</h3>
+    <p id="micWhy" style="margin:0 0 10px"></p>
+    <div class="row"><button class="btn dark" id="micCopy">Sao chép link app</button><span class="note" id="micCopied" style="margin:0"></span></div>
+  </div>
+  <div class="lessons" id="lessons" role="group" aria-label="Bài học"></div>
+  <div class="lhead"><h2 id="lTitle"></h2><p id="lWords"></p><button class="mini" id="goTest" style="margin-left:auto">Làm bài kiểm tra 10 câu</button></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-v="card"><span class="n">1</span>Học từ</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="quiz"><span class="n">2</span>Nghe chọn nghĩa</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="speak"><span class="n">3</span>Luyện nói câu</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="dlg" id="tabDlg" hidden><span class="n">4</span>Hội thoại mẫu</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="talk"><span class="n" id="nTalk">4</span>Hội thoại với AI</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="list">Danh sách từ</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="test">Kiểm tra</button>
+  </div>
+
+  <section class="view" id="v-card">
+    <div class="card">
+      <div class="cardhead"><span id="cTopic"></span><span id="cPos"></span></div>
+      <div class="hero">
+        <div>
+      <div class="word" id="cWord"></div>
+      <div class="row"><span class="ipa" id="cIpa"></span><span id="cDone"></span></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn dark" id="bPlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>Nghe</button>
+        <button class="btn" id="bSlow">Nghe chậm</button>
+      </div>
+        </div>
+        <div class="pic" id="cPic"></div>
+      </div>
+      <div class="meaning">
+        <div class="vi hid" id="cVi"></div>
+        <p class="note">Bấm vào nghĩa để hiện ra. Phím tắt: Space nghe, ← → đổi từ, M luyện nói.</p>
+      </div>
+      <div class="uses">
+        <h3>Câu sử dụng</h3>
+        <ol id="cUses"></ol>
+      </div>
+      <div class="say">
+        <div class="row" style="justify-content:space-between">
+          <h3>Luyện nói</h3>
+          <div class="seg" id="seg" role="group" aria-label="Đọc gì">
+            <button data-m="word" aria-pressed="true">Từ</button><button data-m="ex" aria-pressed="false">Câu 1</button><button data-m="ex2" aria-pressed="false">Câu 2</button>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn yel" id="bMic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg><span>Bấm rồi đọc</span></button>
+          <span id="sRec"></span><span class="score" id="sScore"></span>
+          <span class="note" id="sBest" style="margin:0"></span>
+        </div>
+        <p class="heard" id="sHeard"></p>
+        <p class="note" id="sNote"></p>
+      </div>
+      <div class="nav">
+        <button class="btn" id="bPrev">← Trước</button>
+        <div class="row">
+          <button class="btn" id="bAgain">Chưa nhớ</button>
+          <button class="btn dark" id="bKnow">Đã thuộc ✓</button>
+        </div>
+        <button class="btn" id="bNext">Sau →</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view quiz" id="v-quiz" hidden>
+    <div class="card">
+      <div class="qinfo"><span id="qTopic"></span><span id="qScore">Đúng 0 / 0</span></div>
+      <div class="big" id="qPrompt">Nghe và chọn nghĩa đúng</div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn dark" id="qPlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>Nghe lại</button>
+        <button class="btn" id="qSlow">Nghe chậm</button>
+        <button class="btn" id="qNext">Câu khác →</button>
+      </div>
+      <div class="row" id="qRow" style="margin-top:14px;align-items:center"></div>
+      <div class="opts" id="qOpts"></div>
+      <p class="note" id="qNote"></p>
+    </div>
+  </section>
+
+  <section class="view" id="v-speak" hidden>
+    <div class="card">
+      <div class="qinfo"><span id="pPos"></span><span id="pStat"></span></div>
+      <div class="row" style="margin-top:12px;flex-wrap:nowrap;align-items:center"><div class="pic md" id="pPic"></div><div class="big" id="pSent" style="font-size:clamp(24px,4.4vw,40px);margin:0"></div></div>
+      <div class="tv" id="pVi" style="font-size:18px"></div>
+      <div id="pGr" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn dark" id="pPlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>Nghe mẫu</button>
+        <button class="btn" id="pSlow">Nghe chậm</button>
+        <button class="btn yel" id="pMic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg><span>Bấm rồi đọc câu</span></button>
+        <span id="pRec"></span><span class="score" id="pScore"></span>
+      </div>
+      <div class="say" id="pRes"></div>
+      <div class="nav">
+        <button class="btn" id="pPrev">← Câu trước</button>
+        <button class="btn dark" id="pNext">Câu sau →</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-dlg" hidden>
+    <div class="card">
+      <div class="qinfo"><span id="dWho"></span><span id="dStat"></span></div>
+      <div class="big" id="dTitle" style="font-size:clamp(26px,4.6vw,40px)"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn dark" id="dAll"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>Nghe cả bài</button>
+        <button class="btn" id="dStop">Dừng</button>
+        <label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="dVi" class="ck" checked> Hiện tiếng Việt</label>
+      </div>
+      <p class="note">Bạn là kỹ sư (dòng bên phải). Bấm "Đọc" ở dòng của bạn để luyện nói, app chấm từng từ như phần Luyện nói câu. Bấm "Ngữ pháp" để xem giải thích.</p>
+      <ol class="dl" id="dList"></ol>
+    </div>
+  </section>
+
+  <section class="view" id="v-talk" hidden>
+    <div class="card">
+      <div class="scene">
+        <div>
+          <h3>Tình huống</h3>
+          <p id="kScene"></p>
+          <div class="tw" id="kWords" aria-label="Từ cần dùng"></div>
+          <p class="note">Cố dùng các từ trên trong câu trả lời. Từ nào bạn đã nói sẽ chuyển màu xanh.</p>
+        </div>
+        <div class="row">
+          <label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="kAuto" class="ck" checked> Tự đọc câu AI</label>
+        </div>
+      </div>
+      <div class="log" id="kLog" aria-live="polite"></div>
+      <div id="kStartBox" class="row">
+        <button class="btn yel" id="kStart">Bắt đầu hội thoại</button>
+        <span class="note" id="kAvail" style="margin:0"></span>
+      </div>
+      <div id="kInBox" hidden>
+        <div class="ctrls">
+          <textarea id="kIn" placeholder="Nói qua mic hoặc gõ câu trả lời bằng tiếng Anh" aria-label="Câu trả lời"></textarea>
+          <div class="row">
+            <button class="btn yel" id="kMic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg><span>Nói</span></button>
+            <button class="btn dark" id="kSend">Gửi</button>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="mini" id="kHint">Gợi ý câu trả lời</button>
+          <button class="mini" id="kReset">Làm lại từ đầu</button>
+        </div>
+      </div>
+      <div id="kDone"></div>
+    </div>
+  </section>
+
+  <section class="view quiz" id="v-test" hidden><div class="card" id="tBox"></div></section>
+
+  <section class="view" id="v-list" hidden>
+    <input class="search" id="q" type="search" placeholder="Tìm từ tiếng Anh hoặc tiếng Việt (tất cả các bài)" aria-label="Tìm từ">
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>Từ</th><th>Nghĩa</th><th class="hideS">Câu sử dụng</th><th class="num">Nói</th><th>Thuộc</th></tr></thead>
+        <tbody id="lBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer id="foot">Tiến độ được lưu trên thiết bị này.</footer>
+</main>
+
+<script>
+{
+const T=[
+{k:"pile",n:"Cọc khoan nhồi",w:[
+["bored pile","/bɔːd paɪl/","cọc khoan nhồi","We will cast three bored piles today."],
+["pile cap","/paɪl kæp/","đài cọc","The pile cap will be poured next week."],
+["casing","/ˈkeɪsɪŋ/","ống vách","Install the casing before drilling."],
+["drilling rig","/ˈdrɪlɪŋ rɪɡ/","máy khoan cọc","The drilling rig is broken this morning."],
+["auger","/ˈɔːɡə/","mũi khoan xoắn","Change the auger for the hard layer."],
+["drilling bucket","/ˈdrɪlɪŋ ˈbʌkɪt/","gầu khoan","The drilling bucket is full of sand."],
+["borehole","/ˈbɔːhəʊl/","hố khoan","Check the depth of the borehole."],
+["bentonite","/ˈbentənaɪt/","dung dịch bentonite","Keep the bentonite level high."],
+["slurry","/ˈslʌri/","dung dịch giữ thành","The slurry is too thick."],
+["density","/ˈdensəti/","tỷ trọng","Please test the slurry density."],
+["viscosity","/vɪˈskɒsəti/","độ nhớt","The viscosity is within the limit."],
+["sand content","/sænd ˈkɒntent/","hàm lượng cát","The sand content is over four percent."],
+["rebar cage","/ˈriːbɑː keɪdʒ/","lồng thép","Lift the rebar cage slowly."],
+["spacer","/ˈspeɪsə/","con kê","Fix the spacers on the cage."],
+["tremie pipe","/ˈtremi paɪp/","ống đổ bê tông (tremie)","Keep the tremie pipe in the concrete."],
+["base cleaning","/beɪs ˈkliːnɪŋ/","vệ sinh đáy hố","Base cleaning is finished."],
+["sediment","/ˈsedɪmənt/","lớp cặn lắng","The sediment is less than ten centimetres."],
+["toe level","/təʊ ˈlevl/","cao độ mũi cọc","We reached the toe level."],
+["cut-off level","/ˈkʌt ɒf ˈlevl/","cao độ cắt đầu cọc","Break the pile down to the cut-off level."],
+["pile head","/paɪl hed/","đầu cọc","The pile head has weak concrete."],
+["rock socket","/rɒk ˈsɒkɪt/","đoạn ngàm vào đá","The rock socket is two metres long."],
+["verticality","/ˌvɜːtɪˈkæləti/","độ thẳng đứng","Check the verticality of the casing."],
+["diameter","/daɪˈæmɪtə/","đường kính","The pile diameter is one point two metres."],
+["depth","/depθ/","độ sâu","What is the depth now?"],
+["integrity test","/ɪnˈteɡrəti test/","thí nghiệm kiểm tra độ toàn vẹn cọc","The integrity test result is good."],
+["load test","/ləʊd test/","thí nghiệm nén tĩnh","The load test starts on Monday."],
+["pile log","/paɪl lɒɡ/","nhật ký khoan cọc","Please sign the pile log."]]},
+{k:"dwall",n:"Tường vây",w:[
+["diaphragm wall","/ˈdaɪəfræm wɔːl/","tường vây (tường trong đất)","The diaphragm wall is one metre thick."],
+["panel","/ˈpænl/","tấm tường (panel)","We excavate one panel per day."],
+["primary panel","/ˈpraɪməri ˈpænl/","panel sơ cấp (đào trước)","Start with the primary panels."],
+["secondary panel","/ˈsekəndri ˈpænl/","panel thứ cấp (đào sau)","The secondary panel is between two primaries."],
+["guide wall","/ɡaɪd wɔːl/","tường dẫn","The guide wall is damaged here."],
+["trench","/trentʃ/","rãnh đào","The trench is stable."],
+["grab","/ɡræb/","gầu ngoạm","The grab cannot cut the hard layer."],
+["trench cutter","/trentʃ ˈkʌtə/","máy cắt tường vây (hydrofraise)","We need the trench cutter for rock."],
+["stop end","/stɒp end/","tấm chặn đầu panel","Pull out the stop end after the pour."],
+["joint","/dʒɔɪnt/","mối nối","Clean the joint before concreting."],
+["water stop","/ˈwɔːtə stɒp/","băng cản nước","The water stop is missing."],
+["capping beam","/ˈkæpɪŋ biːm/","dầm đỉnh tường","Cast the capping beam next."],
+["desanding plant","/diːˈsændɪŋ plɑːnt/","trạm tách cát","The desanding plant is running."],
+["overbreak","/ˈəʊvəbreɪk/","đào lẹm (quá kích thước)","There is overbreak at the corner."],
+["deviation","/ˌdiːviˈeɪʃn/","độ lệch","The deviation is within tolerance."],
+["tolerance","/ˈtɒlərəns/","dung sai","What is the tolerance?"],
+["embedment depth","/ɪmˈbedmənt depθ/","chiều sâu ngàm","The embedment depth is twelve metres."],
+["leakage","/ˈliːkɪdʒ/","rò rỉ nước","There is leakage at panel five."],
+["seepage","/ˈsiːpɪdʒ/","thấm nước","Some seepage is normal."],
+["coupler","/ˈkʌplə/","ống nối ren (coupler)","Protect the couplers with caps."],
+["inclinometer","/ˌɪnklɪˈnɒmɪtə/","ống đo nghiêng","Read the inclinometer every day."],
+["crane","/kreɪn/","cần trục","The crane will lift the cage at ten."]]},
+{k:"exc",n:"Đào đất, tầng hầm, hầm",w:[
+["excavation","/ˌekskəˈveɪʃn/","công tác đào đất","Excavation is at level B2."],
+["basement","/ˈbeɪsmənt/","tầng hầm","The building has three basements."],
+["top-down method","/ˌtɒp ˈdaʊn ˈmeθəd/","phương pháp thi công top-down","We use the top-down method."],
+["bottom-up","/ˌbɒtəm ˈʌp/","thi công từ dưới lên","Bottom-up is faster for this site."],
+["strut","/strʌt/","thanh chống","Install the second level struts."],
+["waler","/ˈweɪlə/","dầm biên (waler)","The waler is not tight."],
+["king post","/kɪŋ pəʊst/","cột chống tạm (king post)","The king post is in the way."],
+["preload","/ˌpriːˈləʊd/","gia tải trước","Preload the struts with the jack."],
+["ground anchor","/ɡraʊnd ˈæŋkə/","neo đất","Test the ground anchors first."],
+["dewatering","/diːˈwɔːtərɪŋ/","hạ mực nước ngầm","Dewatering must run all night."],
+["groundwater","/ˈɡraʊndwɔːtə/","nước ngầm","The groundwater level is high."],
+["water table","/ˈwɔːtə ˈteɪbl/","mực nước ngầm","The water table is two metres down."],
+["sump pit","/sʌmp pɪt/","hố thu nước","Put a pump in the sump pit."],
+["formation level","/fɔːˈmeɪʃn ˈlevl/","cao độ đáy hố đào","We reached the formation level."],
+["blinding concrete","/ˈblaɪndɪŋ ˈkɒŋkriːt/","bê tông lót","Pour the blinding concrete today."],
+["backfill","/ˈbækfɪl/","đắp đất lại","Backfill in layers of thirty centimetres."],
+["settlement","/ˈsetlmənt/","lún","The settlement is about five millimetres."],
+["heave","/hiːv/","đẩy trồi đáy hố","Watch for base heave."],
+["soil layer","/sɔɪl ˈleɪə/","lớp đất","This soil layer is soft clay."],
+["soft clay","/sɒft kleɪ/","sét yếu","Soft clay is hard to excavate."],
+["slab","/slæb/","sàn","The B1 slab is finished."],
+["tunnel","/ˈtʌnl/","đường hầm","The tunnel is six metres wide."],
+["tunnel boring machine","/ˈtʌnl ˈbɔːrɪŋ məˈʃiːn/","máy đào hầm (TBM)","The tunnel boring machine stopped."],
+["segment","/ˈseɡmənt/","tấm vỏ hầm (segment)","One segment is cracked."],
+["shaft","/ʃɑːft/","giếng đứng","The shaft is thirty metres deep."],
+["cross passage","/krɒs ˈpæsɪdʒ/","đường hầm ngang nối","Ground treatment for the cross passage."],
+["grouting","/ˈɡraʊtɪŋ/","bơm vữa (phụt vữa)","Start grouting behind the segments."]]},
+{k:"conc",n:"Bê tông, cốt thép",w:[
+["concrete","/ˈkɒŋkriːt/","bê tông","The concrete arrives at eight."],
+["rebar","/ˈriːbɑː/","cốt thép","The rebar is not enough."],
+["formwork","/ˈfɔːmwɜːk/","ván khuôn","Remove the formwork after three days."],
+["slump test","/slʌmp test/","thí nghiệm độ sụt","Do a slump test on every truck."],
+["test sample","/test ˈsɑːmpl/","mẫu thí nghiệm","Take six test samples."],
+["compressive strength","/kəmˈpresɪv streŋθ/","cường độ chịu nén","The compressive strength is forty megapascals."],
+["mix design","/mɪks dɪˈzaɪn/","cấp phối bê tông","The mix design is approved."],
+["batching plant","/ˈbætʃɪŋ plɑːnt/","trạm trộn bê tông","Call the batching plant now."],
+["truck mixer","/trʌk ˈmɪksə/","xe bồn trộn bê tông","Two truck mixers are waiting."],
+["concrete pump","/ˈkɒŋkriːt pʌmp/","máy bơm bê tông","The concrete pump is blocked."],
+["vibrator","/vaɪˈbreɪtə/","đầm dùi","Use the vibrator carefully."],
+["curing","/ˈkjʊərɪŋ/","bảo dưỡng bê tông","Curing must continue for seven days."],
+["cover","/ˈkʌvə/","lớp bê tông bảo vệ","The cover is fifty millimetres."],
+["lap length","/læp leŋθ/","chiều dài nối chồng","The lap length is too short."],
+["cold joint","/kəʊld dʒɔɪnt/","mạch ngừng lạnh","Avoid a cold joint in the wall."],
+["honeycomb","/ˈhʌnikəʊm/","rỗ tổ ong","There is honeycomb under the beam."],
+["crack","/kræk/","vết nứt","Measure the crack width."],
+["setting time","/ˈsetɪŋ taɪm/","thời gian ninh kết","The setting time is six hours."]]},
+{k:"safe",n:"An toàn",w:[
+["PPE","/ˌpiː piː ˈiː/","đồ bảo hộ cá nhân","Wear full PPE on site."],
+["hard hat","/hɑːd hæt/","mũ bảo hộ","Where is your hard hat?"],
+["hi-vis vest","/ˌhaɪ ˈvɪz vest/","áo phản quang","Put on your hi-vis vest."],
+["safety harness","/ˈseɪfti ˈhɑːnɪs/","dây đai an toàn","Use a safety harness above two metres."],
+["toolbox talk","/ˈtuːlbɒks tɔːk/","họp an toàn đầu ca","The toolbox talk is at seven."],
+["permit to work","/ˈpɜːmɪt tə wɜːk/","giấy phép làm việc","You need a permit to work."],
+["confined space","/kənˈfaɪnd speɪs/","không gian hạn chế","This is a confined space."],
+["gas detector","/ɡæs dɪˈtektə/","máy đo khí","Check the gas detector first."],
+["ventilation","/ˌventɪˈleɪʃn/","thông gió","The ventilation is not working."],
+["barricade","/ˌbærɪˈkeɪd/","rào chắn","Put a barricade around the hole."],
+["edge protection","/edʒ prəˈtekʃn/","lan can bảo vệ mép","Edge protection is missing."],
+["hazard","/ˈhæzəd/","mối nguy","Report every hazard."],
+["near miss","/ˌnɪə ˈmɪs/","sự cố suýt xảy ra","We had a near miss yesterday."],
+["risk assessment","/rɪsk əˈsesmənt/","đánh giá rủi ro","Update the risk assessment."],
+["method statement","/ˈmeθəd ˈsteɪtmənt/","biện pháp thi công","Submit the method statement."],
+["lifting plan","/ˈlɪftɪŋ plæn/","kế hoạch cẩu lắp","Follow the lifting plan."],
+["signalman","/ˈsɪɡnəlmən/","người ra hiệu cẩu","The signalman must stay here."],
+["first aid","/ˌfɜːst ˈeɪd/","sơ cứu","Where is the first aid kit?"],
+["emergency exit","/ɪˈmɜːdʒənsi ˈeksɪt/","lối thoát hiểm","Keep the emergency exit clear."]]},
+{k:"meet",n:"Họp, báo cáo",w:[
+["daily report","/ˈdeɪli rɪˈpɔːt/","báo cáo ngày","Send the daily report by five."],
+["progress","/ˈprəʊɡres/","tiến độ","Progress is good this week."],
+["schedule","/ˈʃedjuːl/","kế hoạch, tiến độ","We are behind schedule."],
+["look-ahead","/ˈlʊk əhed/","kế hoạch ngắn hạn sắp tới","Please share the two-week look-ahead."],
+["delay","/dɪˈleɪ/","chậm trễ","The rain caused a delay."],
+["deadline","/ˈdedlaɪn/","hạn chót","The deadline is Friday."],
+["issue","/ˈɪʃuː/","vấn đề","We have an issue with the pump."],
+["inspection","/ɪnˈspekʃn/","kiểm tra, nghiệm thu","The inspection is at two p.m."],
+["inspection request","/ɪnˈspekʃn rɪˈkwest/","phiếu yêu cầu nghiệm thu","I sent the inspection request."],
+["approval","/əˈpruːvl/","sự phê duyệt","We are waiting for approval."],
+["submittal","/səbˈmɪtl/","hồ sơ trình duyệt","The submittal was rejected."],
+["shop drawing","/ʃɒp ˈdrɔːɪŋ/","bản vẽ thi công","Revise the shop drawing."],
+["as-built drawing","/ˌæz ˈbɪlt ˈdrɔːɪŋ/","bản vẽ hoàn công","Prepare the as-built drawings."],
+["site instruction","/saɪt ɪnˈstrʌkʃn/","chỉ thị công trường","The consultant issued a site instruction."],
+["variation order","/ˌveəriˈeɪʃn ˈɔːdə/","lệnh thay đổi","This needs a variation order."],
+["non-conformance report","/ˌnɒn kənˈfɔːməns rɪˈpɔːt/","báo cáo không phù hợp (NCR)","They raised a non-conformance report."],
+["minutes of meeting","/ˈmɪnɪts əv ˈmiːtɪŋ/","biên bản họp","Please send the minutes of meeting."],
+["client","/ˈklaɪənt/","chủ đầu tư","The client wants to visit the site."],
+["consultant","/kənˈsʌltənt/","tư vấn giám sát","The consultant approved the cage."],
+["main contractor","/meɪn kənˈtræktə/","tổng thầu","The main contractor controls the site."],
+["subcontractor","/ˈsʌbkəntræktə/","nhà thầu phụ","The subcontractor needs more men."],
+["manpower","/ˈmænpaʊə/","nhân lực","We need more manpower at night."],
+["quantity","/ˈkwɒntəti/","khối lượng","Check the concrete quantity."],
+["survey","/ˈsɜːveɪ/","đo đạc, trắc đạc","The survey team will come at nine."],
+["setting out","/ˌsetɪŋ ˈaʊt/","định vị, cắm mốc","Setting out for pile P12 is done."],
+["coordinate","/kəʊˈɔːdɪneɪt/","phối hợp","Please coordinate with the MEP team."],
+["handover","/ˈhændəʊvə/","bàn giao","The handover is next month."]]}
+];
+const EX={
+"bored pile":["Hôm nay chúng ta sẽ đổ ba cọc khoan nhồi.","How many bored piles are left?","Còn lại bao nhiêu cọc khoan nhồi?"],
+"pile cap":["Tuần sau sẽ đổ bê tông đài cọc.","Excavate down to the bottom of the pile cap.","Đào xuống tới đáy đài cọc."],
+"casing":["Hạ ống vách trước khi khoan.","The casing is not vertical.","Ống vách không thẳng đứng."],
+"drilling rig":["Sáng nay máy khoan bị hỏng.","Move the drilling rig to pile P15.","Di chuyển máy khoan sang cọc P15."],
+"auger":["Đổi mũi khoan xoắn để khoan qua lớp đất cứng.","The auger is stuck in the hole.","Mũi khoan bị kẹt trong hố."],
+"drilling bucket":["Gầu khoan đầy cát.","Clean the drilling bucket before lifting.","Làm sạch gầu khoan trước khi nâng lên."],
+"borehole":["Kiểm tra độ sâu hố khoan.","The borehole collapsed at ten metres.","Hố khoan bị sập ở độ sâu mười mét."],
+"bentonite":["Giữ mực dung dịch bentonite ở mức cao.","We need more bentonite for tonight.","Chúng ta cần thêm bentonite cho ca tối nay."],
+"slurry":["Dung dịch quá đặc.","Pump the slurry back to the tank.","Bơm dung dịch về lại bồn chứa."],
+"density":["Vui lòng đo tỷ trọng dung dịch.","The density is one point zero eight.","Tỷ trọng là một phẩy không tám."],
+"viscosity":["Độ nhớt nằm trong giới hạn cho phép.","Check the viscosity before concreting.","Kiểm tra độ nhớt trước khi đổ bê tông."],
+"sand content":["Hàm lượng cát vượt quá bốn phần trăm.","Reduce the sand content with the desander.","Giảm hàm lượng cát bằng máy tách cát."],
+"rebar cage":["Nâng lồng thép từ từ.","The rebar cage is ready for inspection.","Lồng thép đã sẵn sàng để nghiệm thu."],
+"spacer":["Gắn con kê vào lồng thép.","Some spacers are broken.","Một số con kê bị vỡ."],
+"tremie pipe":["Luôn giữ ống tremie ngập trong bê tông.","Pull up the tremie pipe two metres.","Rút ống tremie lên hai mét."],
+"base cleaning":["Đã vệ sinh đáy hố xong.","Do base cleaning again, the sediment is too thick.","Vệ sinh đáy hố lại, lớp lắng quá dày."],
+"sediment":["Lớp cặn lắng dưới mười xăng-ti-mét.","Measure the sediment with the weighted tape.","Đo lớp lắng bằng thước dây có quả dọi."],
+"toe level":["Chúng ta đã khoan tới cao độ mũi cọc.","The toe level is minus forty-five metres.","Cao độ mũi cọc là âm bốn mươi lăm mét."],
+"cut-off level":["Đập đầu cọc xuống tới cao độ cắt cọc.","Mark the cut-off level on the casing.","Đánh dấu cao độ cắt đầu cọc trên ống vách."],
+"pile head":["Đầu cọc có bê tông yếu.","Protect the pile head after breaking.","Bảo vệ đầu cọc sau khi đập."],
+"rock socket":["Đoạn ngàm đá dài hai mét.","The consultant must confirm the rock socket.","Tư vấn phải xác nhận đoạn ngàm đá."],
+"verticality":["Kiểm tra độ thẳng đứng của ống vách.","The verticality is within one percent.","Độ thẳng đứng nằm trong một phần trăm."],
+"diameter":["Đường kính cọc là một phẩy hai mét.","Check the diameter of the bucket.","Kiểm tra đường kính của gầu khoan."],
+"depth":["Bây giờ độ sâu là bao nhiêu?","The depth is thirty-two metres now.","Độ sâu hiện tại là ba mươi hai mét."],
+"integrity test":["Kết quả thí nghiệm toàn vẹn cọc tốt.","We need integrity tests for ten percent of piles.","Cần thí nghiệm toàn vẹn cho mười phần trăm số cọc."],
+"load test":["Thí nghiệm nén tĩnh bắt đầu vào thứ Hai.","The load test pile is P01.","Cọc thí nghiệm nén tĩnh là P01."],
+"pile log":["Vui lòng ký nhật ký khoan cọc.","Write the soil layers in the pile log.","Ghi các lớp đất vào nhật ký khoan cọc."],
+"diaphragm wall":["Tường vây dày một mét.","The diaphragm wall goes down to thirty metres.","Tường vây sâu xuống tới ba mươi mét."],
+"panel":["Mỗi ngày chúng ta đào một panel.","Panel twelve is ready for concrete.","Panel số mười hai sẵn sàng đổ bê tông."],
+"primary panel":["Bắt đầu với các panel sơ cấp.","The primary panel has three bites.","Panel sơ cấp gồm ba lần ngoạm."],
+"secondary panel":["Panel thứ cấp nằm giữa hai panel sơ cấp.","Do not dig the secondary panel too early.","Đừng đào panel thứ cấp quá sớm."],
+"guide wall":["Tường dẫn bị hỏng ở chỗ này.","Survey the guide wall before excavation.","Đo đạc tường dẫn trước khi đào."],
+"trench":["Rãnh đào ổn định.","Keep the trench full of slurry.","Giữ rãnh đào luôn đầy dung dịch."],
+"grab":["Gầu ngoạm không cắt được lớp đất cứng.","The grab is going down slowly.","Gầu ngoạm đang hạ xuống chậm."],
+"trench cutter":["Chúng ta cần máy cắt để đào vào đá.","The trench cutter is under repair.","Máy cắt tường vây đang sửa chữa."],
+"stop end":["Rút tấm chặn đầu sau khi đổ bê tông.","Install the stop end on the left side.","Lắp tấm chặn đầu ở phía bên trái."],
+"joint":["Vệ sinh mối nối trước khi đổ bê tông.","Water is coming from the joint.","Nước đang chảy ra từ mối nối."],
+"water stop":["Thiếu băng cản nước.","Check the water stop before lifting the cage.","Kiểm tra băng cản nước trước khi cẩu lồng thép."],
+"capping beam":["Tiếp theo đổ dầm đỉnh tường.","Break the wall head before the capping beam.","Đập đầu tường trước khi làm dầm đỉnh."],
+"desanding plant":["Trạm tách cát đang chạy.","The desanding plant needs cleaning.","Trạm tách cát cần được vệ sinh."],
+"overbreak":["Ở góc có chỗ đào lẹm.","Overbreak will increase the concrete volume.","Đào lẹm sẽ làm tăng khối lượng bê tông."],
+"deviation":["Độ lệch nằm trong dung sai.","Record the deviation at every five metres.","Ghi độ lệch mỗi năm mét."],
+"tolerance":["Dung sai là bao nhiêu?","The tolerance for verticality is one in two hundred.","Dung sai độ thẳng đứng là một phần hai trăm."],
+"embedment depth":["Chiều sâu ngàm là mười hai mét.","Check the embedment depth in the drawing.","Kiểm tra chiều sâu ngàm trên bản vẽ."],
+"leakage":["Có rò rỉ nước ở panel số năm.","Seal the leakage with grout.","Bịt chỗ rò rỉ bằng vữa."],
+"seepage":["Thấm một ít là bình thường.","Take photos of the seepage.","Chụp ảnh chỗ thấm nước."],
+"coupler":["Bảo vệ ống nối ren bằng nắp chụp.","Some couplers are full of concrete.","Một số ống nối ren bị đầy bê tông."],
+"inclinometer":["Đọc ống đo nghiêng hằng ngày.","The inclinometer shows ten millimetres.","Ống đo nghiêng cho thấy mười mi-li-mét."],
+"crane":["Cần trục sẽ cẩu lồng thép lúc mười giờ.","The crane cannot work in strong wind.","Cần trục không được làm việc khi gió mạnh."],
+"excavation":["Công tác đào đang ở tầng B2.","Stop excavation near the strut.","Dừng đào gần thanh chống."],
+"basement":["Tòa nhà có ba tầng hầm.","Water is coming into the basement.","Nước đang chảy vào tầng hầm."],
+"top-down method":["Chúng tôi dùng phương pháp top-down.","The top-down method needs openings in the slab.","Phương pháp top-down cần các lỗ mở trên sàn."],
+"bottom-up":["Thi công bottom-up nhanh hơn cho công trường này.","In bottom-up, we install struts first.","Khi thi công bottom-up, lắp thanh chống trước."],
+"strut":["Lắp thanh chống tầng thứ hai.","Do not hit the strut with the excavator.","Đừng để máy đào va vào thanh chống."],
+"waler":["Dầm biên chưa ép sát.","Fill the gap behind the waler.","Chèn kín khe hở phía sau dầm biên."],
+"king post":["Cột chống tạm bị vướng.","Weld the bracket to the king post.","Hàn bản mã vào cột chống tạm."],
+"preload":["Gia tải trước cho thanh chống bằng kích.","The preload is fifty percent of the design load.","Lực gia tải trước bằng năm mươi phần trăm tải thiết kế."],
+"ground anchor":["Thí nghiệm neo đất trước.","The ground anchor failed the test.","Neo đất không đạt thí nghiệm."],
+"dewatering":["Hạ nước ngầm phải chạy suốt đêm.","Start dewatering two weeks before excavation.","Bắt đầu hạ nước ngầm hai tuần trước khi đào."],
+"groundwater":["Mực nước ngầm cao.","Groundwater is coming through the joint.","Nước ngầm đang chảy qua mối nối."],
+"water table":["Mực nước ngầm ở độ sâu hai mét.","The water table rises in the rainy season.","Mực nước ngầm dâng lên vào mùa mưa."],
+"sump pit":["Đặt một máy bơm trong hố thu nước.","The sump pit is full.","Hố thu nước đã đầy."],
+"formation level":["Chúng ta đã đào tới cao độ đáy hố.","Do not over-dig below the formation level.","Đừng đào quá cao độ đáy hố."],
+"blinding concrete":["Hôm nay đổ bê tông lót.","The blinding concrete is ten centimetres thick.","Lớp bê tông lót dày mười xăng-ti-mét."],
+"backfill":["Đắp đất lại theo từng lớp ba mươi xăng-ti-mét.","Compact the backfill well.","Đầm chặt lớp đất đắp."],
+"settlement":["Độ lún khoảng năm mi-li-mét.","Monitor settlement of the next building.","Quan trắc lún của tòa nhà bên cạnh."],
+"heave":["Theo dõi hiện tượng đẩy trồi đáy hố.","Base heave can damage the king posts.","Đẩy trồi đáy hố có thể làm hỏng cột chống tạm."],
+"soil layer":["Lớp đất này là sét yếu.","The next soil layer is dense sand.","Lớp đất tiếp theo là cát chặt."],
+"soft clay":["Sét yếu rất khó đào.","Soft clay can cause large settlement.","Sét yếu có thể gây lún lớn."],
+"slab":["Sàn B1 đã xong.","Cast the slab after the struts are removed.","Đổ sàn sau khi tháo thanh chống."],
+"tunnel":["Đường hầm rộng sáu mét.","The tunnel is two hundred metres long.","Đường hầm dài hai trăm mét."],
+"tunnel boring machine":["Máy đào hầm đã dừng lại.","The tunnel boring machine advanced ten rings today.","Hôm nay máy đào hầm tiến được mười vòng."],
+"segment":["Một tấm vỏ hầm bị nứt.","Each ring has six segments.","Mỗi vòng có sáu tấm vỏ hầm."],
+"shaft":["Giếng đứng sâu ba mươi mét.","The TBM will be launched from the shaft.","Máy đào hầm sẽ xuất phát từ giếng đứng."],
+"cross passage":["Xử lý nền cho đường hầm ngang.","The cross passage connects the two tunnels.","Đường hầm ngang nối hai đường hầm chính."],
+"grouting":["Bắt đầu bơm vữa phía sau vỏ hầm.","Grouting pressure is too high.","Áp lực bơm vữa quá cao."],
+"concrete":["Bê tông đến lúc tám giờ.","How much concrete do we need?","Chúng ta cần bao nhiêu bê tông?"],
+"rebar":["Cốt thép không đủ.","The rebar spacing is wrong.","Khoảng cách cốt thép bị sai."],
+"formwork":["Tháo ván khuôn sau ba ngày.","Check the formwork before pouring.","Kiểm tra ván khuôn trước khi đổ."],
+"slump test":["Làm thí nghiệm độ sụt cho mỗi xe.","The slump test result is eighteen centimetres.","Kết quả độ sụt là mười tám xăng-ti-mét."],
+"test sample":["Lấy sáu mẫu thí nghiệm.","Label the test samples with the date.","Ghi ngày lên các mẫu thí nghiệm."],
+"compressive strength":["Cường độ chịu nén là bốn mươi MPa.","We test compressive strength at seven and twenty-eight days.","Thí nghiệm cường độ nén ở tuổi bảy và hai mươi tám ngày."],
+"mix design":["Cấp phối đã được duyệt.","Submit the mix design for approval.","Trình cấp phối bê tông để phê duyệt."],
+"batching plant":["Gọi trạm trộn ngay.","The batching plant is out of cement.","Trạm trộn hết xi măng."],
+"truck mixer":["Hai xe bồn đang chờ.","The truck mixer was late one hour.","Xe bồn đến trễ một tiếng."],
+"concrete pump":["Máy bơm bê tông bị tắc.","Set up the concrete pump near the gate.","Đặt máy bơm bê tông gần cổng."],
+"vibrator":["Dùng đầm dùi cẩn thận.","Do not touch the rebar with the vibrator.","Đừng để đầm dùi chạm vào cốt thép."],
+"curing":["Phải bảo dưỡng liên tục bảy ngày.","Cover the slab for curing.","Che phủ sàn để bảo dưỡng."],
+"cover":["Lớp bê tông bảo vệ dày năm mươi mi-li-mét.","The cover is not enough here.","Chỗ này lớp bê tông bảo vệ không đủ."],
+"lap length":["Chiều dài nối chồng quá ngắn.","The lap length is forty times the diameter.","Chiều dài nối chồng bằng bốn mươi lần đường kính."],
+"cold joint":["Tránh mạch ngừng lạnh trong tường.","Treat the cold joint before the next pour.","Xử lý mạch ngừng trước lần đổ tiếp theo."],
+"honeycomb":["Có rỗ tổ ong dưới dầm.","Repair the honeycomb with mortar.","Sửa chỗ rỗ tổ ong bằng vữa."],
+"crack":["Đo bề rộng vết nứt.","The crack is getting bigger.","Vết nứt đang lớn dần."],
+"setting time":["Thời gian ninh kết là sáu tiếng.","Add retarder to extend the setting time.","Thêm phụ gia chậm ninh kết để kéo dài thời gian ninh kết."],
+"PPE":["Mặc đầy đủ đồ bảo hộ trên công trường.","No PPE, no work.","Không có đồ bảo hộ thì không được làm việc."],
+"hard hat":["Mũ bảo hộ của anh đâu?","Wear your hard hat at all times.","Luôn đội mũ bảo hộ."],
+"hi-vis vest":["Mặc áo phản quang vào.","Visitors must wear a hi-vis vest.","Khách tham quan phải mặc áo phản quang."],
+"safety harness":["Dùng dây đai an toàn khi làm việc trên hai mét.","Hook your safety harness to the lifeline.","Móc dây đai an toàn vào dây cứu sinh."],
+"toolbox talk":["Họp an toàn đầu ca lúc bảy giờ.","Today's toolbox talk is about lifting.","Buổi họp an toàn hôm nay nói về công tác cẩu."],
+"permit to work":["Anh cần có giấy phép làm việc.","The permit to work expires at six p.m.","Giấy phép làm việc hết hạn lúc sáu giờ chiều."],
+"confined space":["Đây là không gian hạn chế.","Two people must stay outside the confined space.","Hai người phải đứng ngoài không gian hạn chế."],
+"gas detector":["Kiểm tra máy đo khí trước.","The gas detector is beeping.","Máy đo khí đang kêu cảnh báo."],
+"ventilation":["Hệ thống thông gió không hoạt động.","Turn on the ventilation before going down.","Bật thông gió trước khi đi xuống."],
+"barricade":["Đặt rào chắn quanh hố.","Do not remove the barricade.","Không được dỡ rào chắn."],
+"edge protection":["Thiếu lan can bảo vệ mép.","Install edge protection around the opening.","Lắp lan can bảo vệ quanh lỗ mở."],
+"hazard":["Báo cáo mọi mối nguy.","Wet cables are a hazard.","Dây điện bị ướt là một mối nguy."],
+"near miss":["Hôm qua chúng ta có một sự cố suýt xảy ra.","Report the near miss to the safety officer.","Báo sự cố suýt xảy ra cho cán bộ an toàn."],
+"risk assessment":["Cập nhật bản đánh giá rủi ro.","Read the risk assessment before starting.","Đọc bản đánh giá rủi ro trước khi bắt đầu."],
+"method statement":["Trình biện pháp thi công.","The method statement is not approved yet.","Biện pháp thi công chưa được duyệt."],
+"lifting plan":["Làm theo kế hoạch cẩu lắp.","The lifting plan shows a fifty-tonne crane.","Kế hoạch cẩu dùng cần trục năm mươi tấn."],
+"signalman":["Người ra hiệu cẩu phải đứng ở đây.","Only the signalman talks to the crane operator.","Chỉ người ra hiệu cẩu được nói chuyện với lái cẩu."],
+"first aid":["Hộp sơ cứu ở đâu?","He is a trained first aid worker.","Anh ấy là người đã được đào tạo sơ cứu."],
+"emergency exit":["Giữ lối thoát hiểm thông thoáng.","Where is the nearest emergency exit?","Lối thoát hiểm gần nhất ở đâu?"],
+"daily report":["Gửi báo cáo ngày trước năm giờ.","The daily report shows two piles finished.","Báo cáo ngày ghi hai cọc đã hoàn thành."],
+"progress":["Tuần này tiến độ tốt.","Can you update the progress?","Anh cập nhật tiến độ được không?"],
+"schedule":["Chúng ta đang chậm tiến độ.","We are on schedule for the basement.","Tầng hầm đang đúng tiến độ."],
+"look-ahead":["Vui lòng gửi kế hoạch hai tuần tới.","The look-ahead shows the capping beam next week.","Kế hoạch tới cho thấy tuần sau làm dầm đỉnh tường."],
+"delay":["Trời mưa gây chậm trễ.","Who is responsible for the delay?","Ai chịu trách nhiệm cho sự chậm trễ này?"],
+"deadline":["Hạn chót là thứ Sáu.","We cannot meet the deadline.","Chúng ta không kịp hạn chót."],
+"issue":["Chúng ta có vấn đề với máy bơm.","Let's discuss this issue in the meeting.","Hãy bàn vấn đề này trong cuộc họp."],
+"inspection":["Buổi nghiệm thu lúc hai giờ chiều.","The inspection passed.","Buổi nghiệm thu đã đạt."],
+"inspection request":["Tôi đã gửi phiếu yêu cầu nghiệm thu.","Submit the inspection request one day before.","Gửi phiếu yêu cầu nghiệm thu trước một ngày."],
+"approval":["Chúng tôi đang chờ phê duyệt.","We cannot start without approval.","Chưa có phê duyệt thì không được bắt đầu."],
+"submittal":["Hồ sơ trình duyệt bị từ chối.","Resubmit the submittal with comments.","Trình lại hồ sơ kèm theo phần trả lời ý kiến."],
+"shop drawing":["Sửa lại bản vẽ thi công.","The shop drawing is approved with comments.","Bản vẽ thi công được duyệt kèm ý kiến."],
+"as-built drawing":["Chuẩn bị bản vẽ hoàn công.","The as-built drawing shows the real pile position.","Bản vẽ hoàn công thể hiện vị trí cọc thực tế."],
+"site instruction":["Tư vấn đã ban hành chỉ thị công trường.","Please give us a written site instruction.","Vui lòng gửi chúng tôi chỉ thị công trường bằng văn bản."],
+"variation order":["Việc này cần lệnh thay đổi.","The variation order includes extra piles.","Lệnh thay đổi bao gồm các cọc bổ sung."],
+"non-conformance report":["Họ đã lập báo cáo không phù hợp.","We must close the non-conformance report this week.","Chúng ta phải đóng báo cáo không phù hợp trong tuần này."],
+"minutes of meeting":["Vui lòng gửi biên bản họp.","I agree with the minutes of meeting.","Tôi đồng ý với biên bản họp."],
+"client":["Chủ đầu tư muốn xuống thăm công trường.","The client is not happy with the progress.","Chủ đầu tư không hài lòng với tiến độ."],
+"consultant":["Tư vấn đã duyệt lồng thép.","The consultant will check the trench depth.","Tư vấn sẽ kiểm tra độ sâu rãnh đào."],
+"main contractor":["Tổng thầu quản lý công trường.","Send the letter to the main contractor.","Gửi thư cho tổng thầu."],
+"subcontractor":["Nhà thầu phụ cần thêm người.","The subcontractor will start on Monday.","Nhà thầu phụ sẽ bắt đầu vào thứ Hai."],
+"manpower":["Ca đêm chúng ta cần thêm nhân lực.","What is the manpower today?","Hôm nay nhân lực bao nhiêu người?"],
+"quantity":["Kiểm tra khối lượng bê tông.","The actual quantity is more than the design.","Khối lượng thực tế nhiều hơn thiết kế."],
+"survey":["Đội trắc đạc sẽ đến lúc chín giờ.","Please survey the guide wall again.","Vui lòng đo đạc lại tường dẫn."],
+"setting out":["Đã định vị xong cọc P12.","Check the setting out before drilling.","Kiểm tra định vị trước khi khoan."],
+"coordinate":["Vui lòng phối hợp với đội cơ điện.","I will coordinate with the crane team.","Tôi sẽ phối hợp với đội cẩu."],
+"handover":["Bàn giao vào tháng sau.","The handover of the shaft is on Friday.","Bàn giao giếng đứng vào thứ Sáu."]
+};
+
+// ---------- illustrations: simple site drawings, 120x120 ----------
+const IC=(()=>{
+const y="#ffc400",g="#b9b6ae",c="#dcd8cf",s="#6b7780",b="#a8825a",w="#7fb8de",r="#d9442b",o="#ffffff",sl="#a9bcc6",ok="#1f9d5a",pl="#d9b36c";
+const soil=(t=62)=>`<rect x="0" y="${t}" width="120" height="${120-t}" fill="${b}" stroke="none"/><path d="M0 ${t}H120" />`;
+const man=(x,yy,hat=y,arm="")=>`<circle cx="${x}" cy="${yy}" r="7" fill="#f1c9a5"/><path d="M${x-9} ${yy-3}A9 9 0 0 1 ${x+9} ${yy-3}Z" fill="${hat}"/><path d="M${x-10} ${yy+30}V${yy+16}A10 8 0 0 1 ${x+10} ${yy+16}V${yy+30}Z" fill="${s}"/>${arm}`;
+const arrD=(x,y1,y2)=>`<path d="M${x} ${y1}V${y2}"/><path d="M${x-6} ${y2-8}L${x} ${y2}L${x+6} ${y2-8}" fill="none"/>`;
+const arrU=(x,y1,y2)=>`<path d="M${x} ${y1}V${y2}"/><path d="M${x-6} ${y2+8}L${x} ${y2}L${x+6} ${y2+8}" fill="none"/>`;
+const doc=(extra="")=>`<rect x="26" y="14" width="64" height="94" rx="4" fill="${o}"/><rect x="44" y="8" width="28" height="12" rx="3" fill="${s}"/><path d="M38 40H78M38 54H78M38 68H70M38 82H62"/>${extra}`;
+const wall=`<rect x="0" y="62" width="120" height="58" fill="${b}" stroke="none"/><rect x="18" y="40" width="84" height="76" fill="${g}"/><path d="M0 62H18M102 62H120M46 40V116M74 40V116"/>`;
+const A={
+rig:soil()+`<rect x="70" y="62" width="10" height="40" fill="${sl}"/><rect x="14" y="50" width="56" height="12" rx="6" fill="${s}"/><rect x="22" y="34" width="34" height="16" fill="${y}"/><rect x="42" y="22" width="14" height="12" fill="${y}"/><rect x="66" y="6" width="8" height="56" fill="${y}"/><path d="M56 36L66 16M75 10V92"/>`,
+pile:soil(46)+`<rect x="48" y="40" width="24" height="76" fill="${g}"/><ellipse cx="60" cy="40" rx="12" ry="4" fill="${c}"/><path d="M53 48V112M67 48V112" stroke="${s}" stroke-dasharray="4 4"/>`,
+cap:soil(54)+`<rect x="22" y="70" width="14" height="46" fill="${g}"/><rect x="53" y="70" width="14" height="46" fill="${g}"/><rect x="84" y="70" width="14" height="46" fill="${g}"/><rect x="14" y="44" width="92" height="28" fill="${y}"/>`,
+casing:soil()+`<rect x="42" y="26" width="36" height="72" fill="${s}"/><rect x="49" y="26" width="22" height="72" fill="${sl}"/><ellipse cx="60" cy="26" rx="18" ry="5" fill="${c}"/>`,
+auger:`<path d="M60 2V24" stroke-width="5"/><rect x="56" y="24" width="8" height="84" fill="${s}"/><path d="M36 30L84 42L84 50L36 38Z M36 52L84 64L84 72L36 60Z M36 74L84 86L84 94L36 82Z" fill="${y}"/><path d="M52 106L60 118L68 106Z" fill="${s}"/>`,
+bucket:`<path d="M60 2V28" stroke-width="5"/><rect x="32" y="28" width="56" height="68" rx="4" fill="${s}"/><rect x="32" y="42" width="56" height="9" fill="${y}"/><path d="M32 96L38 110L44 96L50 110L56 96L62 110L68 96L74 110L80 96L86 110L88 96" fill="${c}"/>`,
+hole:soil(40)+`<rect x="42" y="40" width="36" height="74" fill="${sl}"/><path d="M42 40V114H78V40"/><path d="M48 56h4M62 70h4M52 86h4M66 98h4" stroke="${o}"/>`,
+sed:soil(40)+`<rect x="42" y="40" width="36" height="74" fill="${sl}"/><rect x="42" y="98" width="36" height="16" fill="#7a5c3e"/><path d="M42 40V114H78V40"/><path d="M86 98H100M86 114H100M93 98V114" stroke="${r}"/>`,
+cage:`<g stroke="${s}" stroke-width="3"><path d="M42 8V112M51 8V112M60 8V112M69 8V112M78 8V112"/></g><g stroke="${y}" stroke-width="4"><path d="M38 20H82M38 44H82M38 68H82M38 92H82"/></g>`,
+spacer:`<g stroke="${s}" stroke-width="3"><path d="M30 8V112M50 8V112M70 8V112M90 8V112"/></g><circle cx="30" cy="40" r="11" fill="${c}"/><circle cx="30" cy="40" r="4" fill="${o}"/><circle cx="90" cy="80" r="11" fill="${c}"/><circle cx="90" cy="80" r="4" fill="${o}"/>`,
+coupler:`<path d="M6 60H50M70 60H114" stroke="${s}" stroke-width="12"/><rect x="42" y="46" width="36" height="28" rx="4" fill="${y}"/><path d="M50 46V74M58 46V74M66 46V74"/>`,
+tremie:soil(40)+`<rect x="40" y="40" width="40" height="74" fill="${sl}"/><rect x="40" y="86" width="40" height="28" fill="${g}"/><rect x="56" y="18" width="8" height="84" fill="${s}"/><path d="M40 6H80L66 20H54Z" fill="${y}"/>`,
+level:soil(80)+`<path d="M6 80H114" stroke="${r}" stroke-dasharray="7 5" stroke-width="3"/><path d="M40 52H60L50 72Z" fill="${y}"/><path d="M28 52H90"/><text x="62" y="46" font-size="15" font-family="sans-serif" fill="#16181b" stroke="none">-25.50</text>`,
+wt:soil(50)+`<rect x="0" y="76" width="120" height="44" fill="${w}" opacity=".75" stroke="none"/><path d="M0 76H120" stroke="#1f6fb2" stroke-width="3"/><path d="M50 56H70L60 72Z" fill="${w}"/>`,
+beaker:`<path d="M36 22H84L80 106H40Z" fill="${o}"/><path d="M38 56H82L80 106H40Z" fill="${sl}"/><path d="M84 40H74M84 56H74M84 72H74"/><path d="M30 22H90"/>`,
+plumb:`<path d="M60 6V86"/><path d="M48 86H72L60 112Z" fill="${y}"/><path d="M60 6L80 104" stroke="${r}" stroke-dasharray="6 4" stroke-width="3"/><path d="M60 40A30 30 0 0 1 68 39" fill="none" stroke="${r}"/>`,
+dia:`<circle cx="60" cy="60" r="40" fill="${g}"/><path d="M24 60H96"/><path d="M30 54L22 60L30 66M90 54L98 60L90 66" fill="none"/><text x="44" y="52" font-size="16" font-family="sans-serif" fill="#16181b" stroke="none">Ø</text>`,
+depth:soil(24)+`<rect x="30" y="24" width="24" height="90" fill="${sl}"/>`+arrD(80,26,112)+`<path d="M74 26H86M74 112H86"/>`,
+loadtest:soil(70)+`<rect x="50" y="66" width="20" height="50" fill="${g}"/><rect x="50" y="48" width="20" height="18" fill="${y}"/><rect x="10" y="36" width="100" height="12" fill="${s}"/><rect x="14" y="14" width="26" height="22" fill="${c}"/><rect x="47" y="14" width="26" height="22" fill="${c}"/><rect x="80" y="14" width="26" height="22" fill="${c}"/>`,
+wave:soil(64)+`<rect x="50" y="60" width="20" height="56" fill="${g}"/><path d="M50 60H70"/><path d="M6 34H24L30 14L36 50L42 22L48 40L54 30L60 34H114" stroke="${r}" fill="none" stroke-width="3"/>`,
+doc:doc(),
+stamp:doc(`<circle cx="76" cy="90" r="15" fill="${o}" stroke="${ok}" stroke-width="3"/><path d="M69 90L75 96L84 84" stroke="${ok}" stroke-width="3" fill="none"/>`),
+ncr:doc(`<circle cx="76" cy="90" r="15" fill="${o}" stroke="${r}" stroke-width="3"/><path d="M70 84L82 96M82 84L70 96" stroke="${r}" stroke-width="3"/>`),
+permit:doc(`<rect x="58" y="78" width="36" height="22" fill="${y}"/><path d="M62 89H90"/>`),
+dwall:wall,
+panel:wall+`<rect x="46" y="40" width="28" height="76" fill="${y}"/><text x="27" y="96" font-size="15" font-family="sans-serif" fill="#16181b" stroke="none">1</text><text x="55" y="96" font-size="15" font-family="sans-serif" fill="#16181b" stroke="none">2</text><text x="83" y="96" font-size="15" font-family="sans-serif" fill="#16181b" stroke="none">1</text>`,
+embed:`<rect x="0" y="20" width="50" height="100" fill="${b}" stroke="none"/><rect x="70" y="70" width="50" height="50" fill="${b}" stroke="none"/><path d="M0 20H50M70 70H120"/><rect x="50" y="14" width="20" height="104" fill="${g}"/>`+arrD(98,72,116)+`<path d="M90 116H106"/>`,
+guide:`<rect x="8" y="30" width="104" height="18" fill="${g}"/><rect x="8" y="72" width="104" height="18" fill="${g}"/><rect x="8" y="48" width="104" height="24" fill="${sl}"/><path d="M8 48H112M8 72H112"/>`,
+trench:soil(30)+`<rect x="48" y="30" width="24" height="86" fill="${sl}"/><path d="M48 30V116H72V30"/><rect x="40" y="22" width="12" height="10" fill="${g}"/><rect x="68" y="22" width="12" height="10" fill="${g}"/>`,
+grab:`<path d="M60 2V30" stroke-width="4"/><rect x="42" y="30" width="36" height="30" fill="${y}"/><path d="M42 60L32 98L58 108L58 60Z" fill="${s}"/><path d="M78 60L88 98L62 108L62 60Z" fill="${s}"/>`,
+cutter:`<path d="M60 2V12" stroke-width="4"/><rect x="38" y="12" width="44" height="72" fill="${y}"/><path d="M38 34H82M38 58H82"/><circle cx="46" cy="94" r="16" fill="${s}"/><circle cx="74" cy="94" r="16" fill="${s}"/><circle cx="46" cy="94" r="4" fill="${c}"/><circle cx="74" cy="94" r="4" fill="${c}"/>`,
+joint:`<rect x="8" y="24" width="50" height="72" fill="${g}"/><rect x="62" y="24" width="50" height="72" fill="${c}"/><path d="M58 24V96M62 24V96"/><rect x="40" y="54" width="40" height="12" fill="${y}"/>`,
+stopend:`<rect x="8" y="30" width="56" height="60" fill="${g}"/><path d="M64 30H76A30 30 0 0 1 76 90H64Z" fill="${s}"/><path d="M84 18V102" stroke-dasharray="5 4"/>`,
+capbeam:soil(66)+`<rect x="44" y="46" width="32" height="70" fill="${g}"/><rect x="32" y="30" width="56" height="20" fill="${y}"/><path d="M38 30V24M50 30V24M62 30V24M74 30V24M82 30V24" stroke="${s}" stroke-width="3"/>`,
+plant:`<path d="M6 100H114"/><rect x="10" y="50" width="30" height="50" fill="${c}"/><rect x="46" y="22" width="26" height="78" fill="${y}"/><path d="M78 26H108V70L93 86L78 70Z" fill="${c}"/><path d="M93 86V100M40 64H46M72 50H78"/>`,
+drops:`<rect x="8" y="10" width="40" height="100" fill="${g}"/><path d="M48 10V110"/>`+[[70,30],[90,50],[66,70],[94,86]].map(([x,yy])=>`<path d="M${x} ${yy}C${x} ${yy} ${x-8} ${yy+12} ${x-8} ${yy+17}A8 8 0 0 0 ${x+8} ${yy+17}C${x+8} ${yy+12} ${x} ${yy} ${x} ${yy}Z" fill="${w}"/>`).join(""),
+incl:soil(20)+`<rect x="52" y="20" width="16" height="96" fill="${c}"/><path d="M60 22C60 60 74 80 80 114" stroke="${r}" stroke-width="3" fill="none"/><rect x="50" y="8" width="20" height="12" fill="${y}"/>`,
+crane:soil(98)+`<rect x="14" y="86" width="46" height="12" rx="6" fill="${s}"/><rect x="18" y="66" width="36" height="20" fill="${y}"/><path d="M40 70L96 10" stroke="${s}" stroke-width="6"/><path d="M96 10V56"/><path d="M90 56H102L100 64H92Z" fill="${s}"/><rect x="82" y="64" width="28" height="22" fill="${c}"/>`,
+excav:soil(84)+`<path d="M86 84Q100 70 116 84Z" fill="${b}"/><rect x="8" y="72" width="50" height="12" rx="6" fill="${s}"/><rect x="12" y="52" width="40" height="20" fill="${y}"/><rect x="36" y="38" width="16" height="14" fill="${y}"/><path d="M50 56L76 30L96 62" stroke="${y}" stroke-width="8" fill="none"/><path d="M90 60L106 66L96 80Z" fill="${s}"/>`,
+basement:soil(56)+`<rect x="30" y="10" width="60" height="46" fill="${c}"/><path d="M40 22h10M60 22h10M40 38h10M60 38h10"/><rect x="24" y="56" width="72" height="58" fill="${g}"/><path d="M24 76H96M24 96H96" stroke-width="4"/>`,
+slab:`<rect x="8" y="40" width="104" height="16" fill="${g}"/><rect x="20" y="56" width="12" height="54" fill="${c}"/><rect x="88" y="56" width="12" height="54" fill="${c}"/><path d="M6 110H114"/>`,
+topdown:soil(30)+`<rect x="14" y="30" width="10" height="86" fill="${g}"/><rect x="96" y="30" width="10" height="86" fill="${g}"/><rect x="24" y="30" width="72" height="80" fill="#efe8da" stroke="none"/><rect x="24" y="30" width="72" height="8" fill="${g}"/><rect x="24" y="58" width="72" height="8" fill="${g}"/><path d="M60 72V96M52 88L60 98L68 88" fill="none" stroke="${r}" stroke-width="3"/>`,
+bottomup:soil(30)+`<rect x="14" y="30" width="10" height="86" fill="${g}"/><rect x="96" y="30" width="10" height="86" fill="${g}"/><rect x="24" y="30" width="72" height="80" fill="#efe8da" stroke="none"/><rect x="24" y="100" width="72" height="10" fill="${g}"/><rect x="24" y="76" width="72" height="8" fill="${g}"/><path d="M60 68V40M52 48L60 38L68 48" fill="none" stroke="${r}" stroke-width="3"/>`,
+strut:soil(20)+`<rect x="22" y="20" width="76" height="96" fill="#efe8da" stroke="none"/><rect x="14" y="20" width="10" height="96" fill="${g}"/><rect x="96" y="20" width="10" height="96" fill="${g}"/><rect x="24" y="40" width="72" height="8" fill="${y}"/><rect x="24" y="72" width="72" height="8" fill="${y}"/><rect x="24" y="36" width="6" height="16" fill="${s}"/><rect x="90" y="36" width="6" height="16" fill="${s}"/><rect x="56" y="20" width="8" height="96" fill="${s}"/>`,
+waler:soil(20)+`<rect x="22" y="20" width="76" height="96" fill="#efe8da" stroke="none"/><rect x="14" y="20" width="10" height="96" fill="${g}"/><rect x="24" y="44" width="12" height="40" fill="${y}"/><path d="M36 64H100" stroke="${s}" stroke-width="8"/>`,
+kingpost:soil(30)+`<rect x="0" y="30" width="120" height="70" fill="#efe8da" stroke="none"/><path d="M0 100H120"/><rect x="54" y="20" width="12" height="96" fill="${s}"/><rect x="6" y="48" width="108" height="8" fill="${y}"/>`,
+preload:`<rect x="6" y="20" width="12" height="80" fill="${g}"/><rect x="102" y="20" width="12" height="80" fill="${g}"/><rect x="18" y="54" width="44" height="12" fill="${y}"/><rect x="62" y="48" width="18" height="24" fill="${r}"/><rect x="80" y="54" width="22" height="12" fill="${y}"/><path d="M40 40L28 40M80 40L92 40" stroke="${r}" stroke-width="3"/>`,
+anchor:`<rect x="40" y="10" width="80" height="110" fill="${b}" stroke="none"/><rect x="30" y="10" width="12" height="104" fill="${g}"/><path d="M42 46L104 84" stroke="${s}" stroke-width="4"/><ellipse cx="96" cy="79" rx="14" ry="7" transform="rotate(31 96 79)" fill="${g}"/><rect x="24" y="40" width="10" height="12" fill="${y}"/>`,
+pump:soil(30)+`<rect x="40" y="70" width="40" height="44" fill="${w}"/><path d="M40 30V114H80V30"/><rect x="50" y="86" width="20" height="22" rx="3" fill="${y}"/><path d="M60 86V20H100" stroke="${s}" stroke-width="5" fill="none"/>`,
+sump:soil(40)+`<rect x="36" y="40" width="48" height="60" fill="${g}"/><rect x="42" y="56" width="36" height="44" fill="${w}"/><path d="M42 40V100H78V40"/><path d="M60 64V20" stroke="${s}" stroke-width="5"/>`,
+settle:soil(78)+`<rect x="34" y="26" width="52" height="58" fill="${c}"/><path d="M44 40h10M66 40h10M44 58h10M66 58h10"/>`+arrD(22,40,74)+arrD(98,40,74),
+heave:soil(30)+`<path d="M20 30V80H100V30" fill="#efe8da"/><path d="M20 80Q60 64 100 80" stroke="${r}" stroke-width="3" fill="none"/>`+arrU(60,108,82)+arrU(38,108,88)+arrU(82,108,88),
+layers:`<rect x="0" y="10" width="120" height="26" fill="#8c6a48"/><rect x="0" y="36" width="120" height="30" fill="#9aa0a6"/><rect x="0" y="66" width="120" height="28" fill="#e2c78b"/><rect x="0" y="94" width="120" height="26" fill="#7d7468"/><path d="M0 36H120M0 66H120M0 94H120"/>`,
+clay:`<rect x="0" y="0" width="120" height="120" fill="#9aa0a6" stroke="none"/><path d="M20 70Q40 40 60 70T100 70" fill="none" stroke="#6d737a" stroke-width="4"/><path d="M60 20V56" stroke="${s}" stroke-width="5"/><path d="M48 56H72L60 80Z" fill="${y}"/>`,
+backfill:soil(70)+`<rect x="20" y="70" width="80" height="46" fill="#c9a576"/><path d="M20 82H100M20 94H100M20 106H100" stroke-dasharray="6 4"/><path d="M60 64V44" stroke="${s}" stroke-width="4"/><rect x="48" y="30" width="24" height="16" fill="${y}"/>`,
+tunnel:`<rect x="0" y="0" width="120" height="120" fill="${b}" stroke="none"/><circle cx="60" cy="60" r="46" fill="${g}"/><circle cx="60" cy="60" r="36" fill="#efe8da"/><path d="M60 14V24M60 96V106M14 60H24M96 60H106M28 28L35 35M92 28L85 35M28 92L35 85M92 92L85 85"/><path d="M28 84H92" stroke="${s}" stroke-width="3"/>`,
+tbm:`<circle cx="60" cy="60" r="50" fill="${y}"/><circle cx="60" cy="60" r="10" fill="${s}"/><path d="M60 10V110M10 60H110M25 25L95 95M95 25L25 95" stroke="${s}" stroke-width="4"/>`,
+segment:`<path d="M14 80A50 50 0 0 1 106 80L86 80A30 30 0 0 0 34 80Z" fill="${g}"/><path d="M34 46L48 60M86 46L72 60"/><circle cx="60" cy="42" r="4" fill="${s}"/>`,
+shaft:soil(26)+`<rect x="34" y="26" width="52" height="90" fill="#efe8da"/><path d="M34 26V116M86 26V116"/><path d="M46 30V112M58 30V112M46 40H58M46 54H58M46 68H58M46 82H58M46 96H58" stroke="${y}" stroke-width="3"/>`,
+crosspass:`<rect x="0" y="0" width="120" height="120" fill="${b}" stroke="none"/><rect x="0" y="14" width="120" height="26" fill="${g}"/><rect x="0" y="80" width="120" height="26" fill="${g}"/><rect x="50" y="40" width="20" height="40" fill="${y}"/>`,
+grout:`<rect x="0" y="0" width="120" height="120" fill="${b}" stroke="none"/><circle cx="60" cy="60" r="46" fill="#c7c1b4"/><circle cx="60" cy="60" r="38" fill="${g}"/><circle cx="60" cy="60" r="30" fill="#efe8da"/><path d="M60 30V8" stroke="${s}" stroke-width="5"/><path d="M48 18L60 8L72 18" stroke="${r}" fill="none"/>`,
+mixer:`<path d="M6 100H114"/><rect x="80" y="52" width="30" height="34" fill="${y}"/><rect x="86" y="58" width="16" height="12" fill="${o}"/><rect x="10" y="80" width="100" height="8" fill="${s}"/><ellipse cx="44" cy="58" rx="36" ry="20" transform="rotate(-12 44 58)" fill="${c}"/><path d="M24 50L36 72M44 44L54 70M62 40L70 64" stroke="${y}" stroke-width="4"/><circle cx="26" cy="96" r="8" fill="${s}"/><circle cx="92" cy="96" r="8" fill="${s}"/>`,
+cpump:`<path d="M6 100H114"/><rect x="10" y="74" width="80" height="14" fill="${s}"/><rect x="88" y="64" width="22" height="24" fill="${y}"/><path d="M30 74L50 30L96 20L108 50" stroke="${y}" stroke-width="7" fill="none"/><path d="M108 50V66" stroke="${s}" stroke-width="4"/><circle cx="24" cy="94" r="7" fill="${s}"/><circle cx="76" cy="94" r="7" fill="${s}"/>`,
+slump:`<path d="M6 104H114"/><path d="M18 104L28 40H48L58 104Z" fill="${c}"/><path d="M66 104Q72 62 88 62Q104 62 110 104Z" fill="${g}"/><path d="M96 20V62" stroke="${r}" stroke-width="3"/><path d="M90 20H102M90 62H102" stroke="${r}"/>`,
+cube:`<path d="M6 104H114"/><rect x="14" y="66" width="38" height="38" fill="${g}"/><path d="M14 66L24 56H62L52 66M62 56V94L52 104" fill="${c}"/><rect x="72" y="44" width="34" height="60" rx="3" fill="${g}"/><ellipse cx="89" cy="44" rx="17" ry="5" fill="${c}"/>`,
+press:`<rect x="20" y="20" width="80" height="12" fill="${s}"/><rect x="20" y="92" width="80" height="12" fill="${s}"/><rect x="40" y="44" width="40" height="40" fill="${g}"/>`+arrD(60,2,18)+arrU(60,118,106)+`<path d="M48 54L56 66L50 76" stroke="${r}" fill="none"/>`,
+formwork:`<path d="M6 110H114"/><rect x="30" y="14" width="14" height="96" fill="${pl}"/><rect x="76" y="14" width="14" height="96" fill="${pl}"/><rect x="44" y="14" width="32" height="96" fill="${g}"/><path d="M30 40L8 110M90 40L112 110" stroke="${s}" stroke-width="4"/>`,
+vibrator:`<rect x="10" y="60" width="100" height="52" fill="${g}"/><path d="M10 60H110"/><path d="M90 8Q60 20 64 50" stroke="${s}" stroke-width="6" fill="none"/><rect x="58" y="48" width="12" height="44" rx="6" fill="${y}"/><path d="M48 70l-6 -4M48 82l-6 4M80 70l6 -4M80 82l6 4" stroke="${r}"/>`,
+crack:`<rect x="10" y="20" width="100" height="80" fill="${g}"/><path d="M50 20L58 42L48 58L62 76L56 100" stroke="${r}" stroke-width="3" fill="none"/>`,
+honey:`<rect x="10" y="20" width="100" height="80" fill="${g}"/>`+[[34,50],[48,62],[40,76],[62,54],[58,72],[72,66],[52,86]].map(([x,yy])=>`<circle cx="${x}" cy="${yy}" r="5" fill="#5c5a55"/>`).join(""),
+coldj:`<rect x="10" y="20" width="100" height="40" fill="${g}"/><rect x="10" y="60" width="100" height="40" fill="${c}"/><path d="M10 60Q35 54 60 60T110 60" stroke="${r}" stroke-width="3" fill="none"/>`,
+rebar:`<g stroke="${s}" stroke-width="6"><path d="M10 40L110 30M10 56L110 46M10 72L110 62M10 88L110 78"/></g><path d="M20 38l4 4M40 36l4 4M60 34l4 4M80 32l4 4" stroke="${c}"/>`,
+lap:`<path d="M6 54H80" stroke="${s}" stroke-width="7"/><path d="M40 66H114" stroke="${s}" stroke-width="7"/><path d="M40 86H80"/><path d="M46 80L40 86L46 92M74 80L80 86L74 92" fill="none"/><path d="M40 76V96M80 76V96" stroke-dasharray="3 3"/>`,
+cover:`<rect x="14" y="14" width="92" height="92" fill="${g}"/><circle cx="36" cy="36" r="7" fill="${s}"/><circle cx="84" cy="36" r="7" fill="${s}"/><circle cx="36" cy="84" r="7" fill="${s}"/><circle cx="84" cy="84" r="7" fill="${s}"/><path d="M14 98H29" stroke="${r}" stroke-width="3"/>`,
+clock:`<circle cx="60" cy="60" r="46" fill="${o}"/><path d="M60 60V28M60 60L82 72" stroke-width="4"/><path d="M60 18v6M60 96v6M18 60h6M96 60h6"/><circle cx="60" cy="60" r="4" fill="#16181b"/>`,
+cal:`<rect x="16" y="22" width="88" height="84" rx="4" fill="${o}"/><rect x="16" y="22" width="88" height="20" fill="${y}"/><path d="M36 14V30M84 14V30"/><path d="M28 56h12M54 56h12M80 56h12M28 74h12M54 74h12M80 74h12M28 92h12M54 92h12"/><circle cx="86" cy="92" r="8" fill="none" stroke="${r}" stroke-width="3"/>`,
+gantt:`<rect x="8" y="14" width="104" height="92" fill="${o}"/><rect x="16" y="26" width="40" height="12" fill="${ok}"/><rect x="40" y="46" width="44" height="12" fill="${y}"/><rect x="58" y="66" width="46" height="12" fill="${c}"/><rect x="72" y="86" width="30" height="12" fill="${c}"/><path d="M66 18V102" stroke="${r}" stroke-width="3"/>`,
+delay:`<rect x="8" y="20" width="104" height="80" fill="${o}"/><rect x="16" y="40" width="52" height="14" fill="${c}"/><rect x="16" y="66" width="80" height="14" fill="${r}"/><path d="M68 34V86" stroke-dasharray="4 3"/>`,
+bars:`<path d="M10 106H110M10 106V12"/><rect x="22" y="70" width="18" height="36" fill="${c}"/><rect x="50" y="50" width="18" height="56" fill="${y}"/><rect x="78" y="26" width="18" height="80" fill="${ok}"/>`,
+hat:`<path d="M20 78A40 40 0 0 1 100 78Z" fill="${y}"/><path d="M12 78H108V88H12Z" fill="${y}"/><path d="M60 38V78M44 44L48 78M76 44L72 78" stroke="#c89800"/>`,
+ppe:`<path d="M30 46A30 28 0 0 1 90 46Z" fill="${y}"/><path d="M24 46H96V52H24Z" fill="${y}"/><path d="M34 64H86L92 112H28Z" fill="#ff8a1c"/><path d="M38 76H82M36 96H84" stroke="#e8e8e8" stroke-width="5"/>`,
+vest:`<path d="M30 14L46 14Q60 34 74 14L90 14L104 40L96 108H24L16 40Z" fill="#ff8a1c"/><path d="M22 66H98M20 88H100" stroke="#e8e8e8" stroke-width="7"/><path d="M60 34V108"/>`,
+harness:man(60,22,y)+`<path d="M50 50L70 70M70 50L50 70" stroke="${r}" stroke-width="4"/><path d="M60 40Q90 20 100 6" stroke="${r}" stroke-width="3" fill="none"/><path d="M96 4h10" stroke-width="4"/><path d="M50 52V100M70 52V100" stroke="${s}" stroke-width="6"/>`,
+talk:`<rect x="38" y="10" width="44" height="28" fill="${o}"/><path d="M44 20h32M44 28h20"/>`+man(26,66,y)+man(60,70,"#ffffff")+man(94,66,y),
+meet:`<rect x="14" y="74" width="92" height="10" fill="${pl}"/><path d="M24 84V110M96 84V110"/>`+man(30,40,o)+man(60,36,y)+man(90,40,o),
+people:man(36,40,y)+man(84,40,o)+`<path d="M46 84H74" stroke="${s}" stroke-width="4"/>`,
+crowd:man(22,48,y)+man(46,40,y)+man(70,40,y)+man(96,48,y),
+client:man(60,30,o)+`<rect x="40" y="74" width="40" height="30" rx="3" fill="${s}"/><path d="M52 74V68H68V74"/>`,
+gas:`<rect x="36" y="14" width="48" height="92" rx="8" fill="${y}"/><rect x="44" y="24" width="32" height="26" fill="#1d2a22"/><text x="47" y="43" font-size="13" font-family="monospace" fill="#3fcf83" stroke="none">20.9</text><circle cx="60" cy="76" r="9" fill="${s}"/><circle cx="74" cy="20" r="3" fill="${r}"/>`,
+fan:`<circle cx="60" cy="60" r="46" fill="${c}"/><path d="M60 60Q40 20 66 24Q74 44 60 60ZM60 60Q100 44 96 70Q76 76 60 60ZM60 60Q44 100 30 78Q42 62 60 60Z" fill="${s}"/><circle cx="60" cy="60" r="7" fill="${y}"/>`,
+manhole:soil(40)+`<rect x="40" y="40" width="40" height="76" fill="#3b3a38"/><ellipse cx="60" cy="40" rx="24" ry="7" fill="${s}"/><path d="M48 52V110M72 52V110M48 64H72M48 80H72M48 96H72" stroke="${y}" stroke-width="3"/>`,
+barricade:`<path d="M6 106H114"/><rect x="12" y="36" width="96" height="20" fill="${o}"/><path d="M12 56L32 36M36 56L56 36M60 56L80 36M84 56L104 36" stroke="${r}" stroke-width="7"/><rect x="12" y="36" width="96" height="20" fill="none"/><path d="M22 56V106M98 56V106" stroke-width="5"/>`,
+rail:`<rect x="0" y="92" width="70" height="28" fill="${g}"/><path d="M70 92V120" /><path d="M14 92V36M42 92V36M66 92V36" stroke-width="5"/><path d="M8 40H70M8 64H70" stroke="${y}" stroke-width="6"/>`,
+warn:`<path d="M60 10L112 104H8Z" fill="${y}"/><path d="M60 42V74" stroke-width="7"/><circle cx="60" cy="88" r="5" fill="#16181b"/>`,
+near:`<path d="M60 10L112 104H8Z" fill="${y}"/><path d="M44 80L60 42L76 80" fill="none" stroke-width="4"/><circle cx="60" cy="90" r="4" fill="#16181b"/><path d="M40 34L28 22" stroke="${r}" stroke-width="4"/>`,
+signal:man(56,36,y,`<path d="M66 54L88 20" stroke-width="5"/><path d="M46 54L30 76" stroke-width="5"/>`)+`<rect x="84" y="8" width="18" height="12" fill="${r}"/>`,
+aid:`<rect x="16" y="28" width="88" height="70" rx="6" fill="${o}"/><path d="M48 28V20H72V28"/><path d="M52 44H68V56H80V70H68V82H52V70H40V56H52Z" fill="${ok}"/>`,
+exit:`<rect x="8" y="22" width="104" height="76" rx="4" fill="${ok}"/><circle cx="44" cy="40" r="6" fill="${o}" stroke="none"/><path d="M40 50L34 72M40 50L54 60M34 72L24 84M34 72L48 84M40 52L28 58" stroke="${o}" stroke-width="5"/><path d="M66 60H100M90 50L100 60L90 70" stroke="${o}" stroke-width="5" fill="none"/>`,
+draw:`<rect x="8" y="18" width="104" height="84" fill="#1f5f9e"/><path d="M22 34H98V86H22Z M22 60H60V86M60 34V60" stroke="#cfe3f5" fill="none"/><circle cx="80" cy="72" r="8" stroke="#cfe3f5" fill="none"/>`,
+asbuilt:`<rect x="8" y="18" width="104" height="84" fill="#1f5f9e"/><path d="M22 34H98V86H22Z" stroke="#cfe3f5" fill="none"/><circle cx="46" cy="60" r="8" stroke="#cfe3f5" fill="none"/><circle cx="50" cy="62" r="8" stroke="${r}" fill="none" stroke-width="3"/><circle cx="76" cy="60" r="8" stroke="#cfe3f5" fill="none"/>`,
+survey:`<path d="M60 52L30 112M60 52L90 112M60 52V112" stroke-width="4"/><rect x="44" y="24" width="32" height="28" fill="${y}"/><circle cx="60" cy="38" r="7" fill="${s}"/><path d="M44 14H76"/>`,
+setout:soil(70)+`<path d="M60 26V90" stroke-width="4"/><path d="M60 26L84 34L60 42Z" fill="${r}"/><path d="M20 96H100M60 80V112" stroke="${o}" stroke-width="3"/>`,
+magnify:doc()+`<circle cx="78" cy="74" r="18" fill="#dff0ff" stroke-width="4"/><path d="M90 88L108 108" stroke-width="7"/>`,
+key:`<circle cx="38" cy="60" r="22" fill="${y}"/><circle cx="38" cy="60" r="8" fill="${o}"/><path d="M60 60H108M96 60V76M84 60V72" stroke-width="7"/>`,
+issue:`<path d="M14 20H106V82H48L28 102V82H14Z" fill="${o}"/><path d="M60 32V60" stroke="${r}" stroke-width="7"/><circle cx="60" cy="72" r="4" fill="${r}"/>`,
+coord:man(30,40,y)+man(90,40,o)+`<path d="M44 56H76M68 48L76 56L68 64M52 76L44 84L52 92M44 84H76" stroke="${r}" stroke-width="3" fill="none"/>`,
+nightrig:`<rect x="0" y="0" width="120" height="62" fill="#26324a" stroke="none"/>`+soil()+`<rect x="70" y="62" width="10" height="40" fill="${sl}"/><rect x="14" y="50" width="56" height="12" rx="6" fill="${s}"/><rect x="22" y="34" width="34" height="16" fill="${y}"/><rect x="66" y="6" width="8" height="56" fill="${y}"/><circle cx="100" cy="16" r="6" fill="#fff6c8"/>`
+};
+return k=>A[k]?`<svg viewBox="0 0 120 120" stroke="#16181b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true">${A[k]}</svg>`:"";
+})();
+const PIC={
+"bored pile":"pile","pile cap":"cap","casing":"casing","drilling rig":"rig","auger":"auger","drilling bucket":"bucket","borehole":"hole","bentonite":"hole","slurry":"trench","density":"beaker","viscosity":"beaker","sand content":"beaker","rebar cage":"cage","spacer":"spacer","tremie pipe":"tremie","base cleaning":"sed","sediment":"sed","toe level":"level","cut-off level":"level","pile head":"pile","rock socket":"layers","verticality":"plumb","diameter":"dia","depth":"depth","integrity test":"wave","load test":"loadtest","pile log":"doc",
+"diaphragm wall":"dwall","panel":"panel","primary panel":"panel","secondary panel":"panel","guide wall":"guide","trench":"trench","grab":"grab","trench cutter":"cutter","stop end":"stopend","joint":"joint","water stop":"joint","capping beam":"capbeam","desanding plant":"plant","overbreak":"trench","deviation":"plumb","tolerance":"plumb","embedment depth":"embed","leakage":"drops","seepage":"drops","coupler":"coupler","inclinometer":"incl","crane":"crane",
+"excavation":"excav","basement":"basement","top-down method":"topdown","bottom-up":"bottomup","strut":"strut","waler":"waler","king post":"kingpost","preload":"preload","ground anchor":"anchor","dewatering":"pump","groundwater":"wt","water table":"wt","sump pit":"sump","formation level":"level","blinding concrete":"slab","backfill":"backfill","settlement":"settle","heave":"heave","soil layer":"layers","soft clay":"clay","slab":"slab","tunnel":"tunnel","tunnel boring machine":"tbm","segment":"segment","shaft":"shaft","cross passage":"crosspass","grouting":"grout",
+"concrete":"mixer","rebar":"rebar","formwork":"formwork","slump test":"slump","test sample":"cube","compressive strength":"press","mix design":"doc","batching plant":"plant","truck mixer":"mixer","concrete pump":"cpump","vibrator":"vibrator","curing":"slab","cover":"cover","lap length":"lap","cold joint":"coldj","honeycomb":"honey","crack":"crack","setting time":"clock",
+"PPE":"ppe","hard hat":"hat","hi-vis vest":"vest","safety harness":"harness","toolbox talk":"talk","permit to work":"permit","confined space":"manhole","gas detector":"gas","ventilation":"fan","barricade":"barricade","edge protection":"rail","hazard":"warn","near miss":"near","risk assessment":"warn","method statement":"doc","lifting plan":"crane","signalman":"signal","first aid":"aid","emergency exit":"exit",
+"daily report":"doc","progress":"bars","schedule":"gantt","look-ahead":"cal","delay":"delay","deadline":"cal","issue":"issue","inspection":"magnify","inspection request":"permit","approval":"stamp","submittal":"doc","shop drawing":"draw","as-built drawing":"asbuilt","site instruction":"doc","variation order":"doc","non-conformance report":"ncr","minutes of meeting":"meet","client":"client","consultant":"magnify","main contractor":"people","subcontractor":"crowd","manpower":"crowd","quantity":"bars","survey":"survey","setting out":"setout","coordinate":"coord","handover":"key"};
+const pic=w=>IC(PIC[w.en]||"doc");
+
+// ---------- Level 2 words: [en, ipa, vi, ex1, ex1 vi, ex2, ex2 vi, picture] ----------
+const T2=[
+{k:"pile",n:"Cọc khoan nhồi",w:[
+["kelly bar","/ˈkeli bɑː/","cần kelly (cần khoan)","The kelly bar is bent.","Cần kelly bị cong.","Lock the kelly bar before drilling.","Khóa cần kelly trước khi khoan.","rig"],
+["permanent casing","/ˈpɜːmənənt ˈkeɪsɪŋ/","ống vách vĩnh cửu","This pile needs a permanent casing.","Cọc này cần ống vách vĩnh cửu.","The permanent casing stays in the ground.","Ống vách vĩnh cửu để lại trong đất.","casing"],
+["vibro hammer","/ˈvaɪbrəʊ ˈhæmə/","búa rung","Use the vibro hammer to drive the casing.","Dùng búa rung để hạ ống vách.","The vibro hammer is too noisy at night.","Búa rung quá ồn vào ban đêm.","casing"],
+["polymer fluid","/ˈpɒlɪmə ˈfluːɪd/","dung dịch polymer","We changed from bentonite to polymer fluid.","Chúng tôi đổi từ bentonite sang dung dịch polymer.","Polymer fluid is easier to clean.","Dung dịch polymer dễ xử lý hơn.","hole"],
+["overpour","/ˈəʊvəpɔː/","phần bê tông đổ vượt","Leave one metre of overpour above cut-off level.","Để một mét bê tông đổ vượt trên cao độ cắt cọc.","The overpour concrete is weak.","Phần bê tông đổ vượt có chất lượng yếu.","tremie"],
+["pile shaft","/paɪl ʃɑːft/","thân cọc","The pile shaft is in good condition.","Thân cọc ở tình trạng tốt.","There is a defect in the pile shaft.","Có khuyết tật trong thân cọc.","pile"],
+["skin friction","/skɪn ˈfrɪkʃn/","ma sát thành (ma sát bên)","Most of the load is carried by skin friction.","Phần lớn tải trọng do ma sát thành chịu.","Bentonite can reduce skin friction.","Bentonite có thể làm giảm ma sát thành.","pile"],
+["end bearing","/end ˈbeərɪŋ/","sức kháng mũi","The pile toe is on rock for end bearing.","Mũi cọc đặt lên đá để lấy sức kháng mũi.","Clean the base to get good end bearing.","Vệ sinh đáy để có sức kháng mũi tốt.","sed"],
+["bearing capacity","/ˈbeərɪŋ kəˈpæsəti/","sức chịu tải","The bearing capacity is eight hundred tonnes.","Sức chịu tải là tám trăm tấn.","The test confirmed the bearing capacity.","Thí nghiệm đã xác nhận sức chịu tải.","loadtest"],
+["working load","/ˈwɜːkɪŋ ləʊd/","tải trọng làm việc","Test the pile to twice the working load.","Thí nghiệm cọc tới hai lần tải trọng làm việc.","The working load is shown on the drawing.","Tải trọng làm việc ghi trên bản vẽ.","loadtest"],
+["pile breaking","/paɪl ˈbreɪkɪŋ/","đập đầu cọc","Pile breaking starts after excavation.","Đập đầu cọc bắt đầu sau khi đào đất.","Be careful with the rebar during pile breaking.","Cẩn thận với cốt thép khi đập đầu cọc.","pile"],
+["necking","/ˈnekɪŋ/","thắt cổ (thu hẹp tiết diện cọc)","The test shows necking at twelve metres.","Thí nghiệm cho thấy thắt cổ ở độ sâu mười hai mét.","Soft clay can cause necking.","Sét yếu có thể gây thắt cổ cọc.","wave"],
+["caving","/ˈkeɪvɪŋ/","sập thành hố","There is caving in the sand layer.","Có sập thành ở lớp cát.","Raise the slurry level to stop caving.","Nâng mực dung dịch để chống sập thành.","hole"],
+["core drilling","/kɔː ˈdrɪlɪŋ/","khoan lấy lõi","The consultant asked for core drilling.","Tư vấn yêu cầu khoan lấy lõi.","Core drilling will check the pile toe.","Khoan lõi sẽ kiểm tra mũi cọc.","cube"],
+["sonic logging","/ˈsɒnɪk ˈlɒɡɪŋ/","siêu âm cọc (CSL)","Sonic logging is done after seven days.","Siêu âm cọc làm sau bảy ngày.","The sonic logging result is clear.","Kết quả siêu âm cọc không có khuyết tật.","wave"],
+["access tube","/ˈækses tjuːb/","ống siêu âm","Fill the access tubes with water.","Đổ đầy nước vào các ống siêu âm.","One access tube is blocked.","Một ống siêu âm bị tắc.","cage"],
+["base grouting","/beɪs ˈɡraʊtɪŋ/","bơm vữa mũi cọc","Base grouting will improve end bearing.","Bơm vữa mũi cọc sẽ tăng sức kháng mũi.","Record the pressure during base grouting.","Ghi lại áp lực khi bơm vữa mũi cọc.","grout"],
+["dynamic load test","/daɪˈnæmɪk ləʊd test/","thí nghiệm động biến dạng lớn (PDA)","The dynamic load test is faster than a static test.","Thí nghiệm PDA nhanh hơn nén tĩnh.","Prepare the pile head for the dynamic load test.","Chuẩn bị đầu cọc cho thí nghiệm PDA.","wave"],
+["SPT","/ˌes piː ˈtiː/","thí nghiệm xuyên tiêu chuẩn","The SPT value is over fifty.","Chỉ số SPT trên năm mươi.","Check the SPT results in the soil report.","Xem kết quả SPT trong báo cáo địa chất.","layers"],
+["borehole log","/ˈbɔːhəʊl lɒɡ/","hình trụ hố khoan","Compare the soil with the borehole log.","So sánh đất với hình trụ hố khoan.","The borehole log shows rock at forty metres.","Hình trụ hố khoan cho thấy đá ở bốn mươi mét.","layers"],
+["concrete level","/ˈkɒŋkriːt ˈlevl/","cao độ mặt bê tông (trong hố)","Measure the concrete level after each truck.","Đo cao độ mặt bê tông sau mỗi xe.","The concrete level is rising slowly.","Mặt bê tông đang lên chậm.","tremie"],
+["sounding","/ˈsaʊndɪŋ/","đo dò độ sâu bằng dây","Do a sounding before lowering the cage.","Đo dò độ sâu trước khi hạ lồng thép.","The sounding shows thirty-eight metres.","Kết quả đo dò là ba mươi tám mét.","depth"],
+["pile layout","/paɪl ˈleɪaʊt/","mặt bằng bố trí cọc","Check the pile number on the pile layout.","Kiểm tra số hiệu cọc trên mặt bằng bố trí cọc.","The pile layout was revised yesterday.","Mặt bằng bố trí cọc vừa được sửa hôm qua.","draw"],
+["eccentricity","/ˌeksenˈtrɪsəti/","độ lệch tâm","The eccentricity is seventy millimetres.","Độ lệch tâm là bảy mươi mi-li-mét.","Large eccentricity needs the designer's check.","Lệch tâm lớn cần thiết kế kiểm tra.","plumb"]]},
+{k:"dwall",n:"Tường vây",w:[
+["bite","/baɪt/","lần ngoạm (một nhát đào)","This panel needs three bites.","Panel này cần ba lần ngoạm.","Start the middle bite last.","Đào nhát giữa sau cùng.","grab"],
+["closing panel","/ˈkləʊzɪŋ ˈpænl/","panel khép kín","The closing panel is between two finished panels.","Panel khép kín nằm giữa hai panel đã xong.","Be careful with the joints of the closing panel.","Cẩn thận các mối nối của panel khép kín.","panel"],
+["CWS joint","/ˌsiː ˌdʌbljuː ˈes dʒɔɪnt/","mối nối CWS (gioăng chặn nước)","Install the CWS joint before concreting.","Lắp gioăng CWS trước khi đổ bê tông.","The CWS joint gives a better water seal.","Mối nối CWS chống thấm tốt hơn.","joint"],
+["trench stability","/trentʃ stəˈbɪləti/","ổn định thành hố đào","Heavy cranes affect trench stability.","Cẩu nặng ảnh hưởng ổn định thành hố.","Check trench stability after rain.","Kiểm tra ổn định thành hố sau mưa.","trench"],
+["slurry wall","/ˈslʌri wɔːl/","tường thi công trong dung dịch","A slurry wall is another name for a diaphragm wall.","Slurry wall là tên khác của tường vây.","The slurry wall is also the basement wall.","Tường vây cũng là tường tầng hầm.","dwall"],
+["Koden test","/ˈkəʊdən test/","đo siêu âm thành hố (Koden)","Do the Koden test before lowering the cage.","Đo Koden trước khi hạ lồng thép.","The Koden test shows the trench is vertical.","Kết quả Koden cho thấy hố thẳng đứng.","wave"],
+["recycling","/riːˈsaɪklɪŋ/","tái sử dụng (dung dịch)","Bentonite recycling saves money.","Tái sử dụng bentonite giúp tiết kiệm.","Send the slurry back for recycling.","Đưa dung dịch về để tái sử dụng.","plant"],
+["contamination","/kənˌtæmɪˈneɪʃn/","nhiễm bẩn","Cement contamination makes the slurry thick.","Nhiễm xi măng làm dung dịch đặc lại.","Test the slurry for contamination.","Thí nghiệm dung dịch xem có nhiễm bẩn không.","beaker"],
+["lifting point","/ˈlɪftɪŋ pɔɪnt/","điểm cẩu","Weld extra bars at the lifting points.","Hàn thêm thép tại các điểm cẩu.","Check the lifting points before the lift.","Kiểm tra điểm cẩu trước khi cẩu.","crane"],
+["starter bar","/ˈstɑːtə bɑː/","thép chờ","Bend out the starter bars for the slab.","Bẻ thép chờ ra để nối với sàn.","Some starter bars are missing.","Thiếu một số thanh thép chờ.","rebar"],
+["box-out","/ˈbɒks aʊt/","hộp chừa lỗ (khối xốp chờ)","Fix the box-out to the cage.","Cố định hộp chừa lỗ vào lồng thép.","The box-out is at the wrong level.","Hộp chừa lỗ sai cao độ.","cage"],
+["wall face","/wɔːl feɪs/","mặt tường","The wall face is not flat.","Mặt tường không phẳng.","Clean the wall face before waterproofing.","Vệ sinh mặt tường trước khi chống thấm.","dwall"],
+["bulge","/bʌldʒ/","phình bê tông","There is a big bulge on panel eight.","Có chỗ phình bê tông lớn ở panel tám.","Cut the bulge back to the wall line.","Cắt phần phình về đúng mặt tường.","crack"],
+["trimming","/ˈtrɪmɪŋ/","đục gọt, sửa mặt tường","Wall trimming starts on Monday.","Thứ Hai bắt đầu đục sửa mặt tường.","Trimming must not damage the rebar.","Đục sửa không được làm hỏng cốt thép.","vibrator"],
+["earth pressure","/ɜːθ ˈpreʃə/","áp lực đất","The wall resists lateral earth pressure.","Tường chịu áp lực đất ngang.","Earth pressure is higher in soft clay.","Áp lực đất lớn hơn trong sét yếu.","strut"],
+["wall deflection","/wɔːl dɪˈflekʃn/","chuyển vị tường","The wall deflection is twenty millimetres.","Chuyển vị tường là hai mươi mi-li-mét.","Wall deflection increased after excavation.","Chuyển vị tường tăng sau khi đào.","incl"],
+["alarm level","/əˈlɑːm ˈlevl/","ngưỡng cảnh báo","The reading has reached the alarm level.","Số đọc đã chạm ngưỡng cảnh báo.","Stop excavation above the alarm level.","Dừng đào khi vượt ngưỡng cảnh báo.","warn"],
+["instrumentation","/ˌɪnstrəmenˈteɪʃn/","hệ thống quan trắc","Install the instrumentation before excavation.","Lắp hệ thống quan trắc trước khi đào.","The instrumentation report is weekly.","Báo cáo quan trắc làm hằng tuần.","incl"],
+["piezometer","/ˌpiːɪˈzɒmɪtə/","đầu đo áp lực nước lỗ rỗng","The piezometer shows high water pressure.","Piezometer cho thấy áp lực nước cao.","Read the piezometers every morning.","Đọc piezometer mỗi sáng.","wt"],
+["strain gauge","/streɪn ɡeɪdʒ/","đầu đo biến dạng","Fix the strain gauges on the strut.","Gắn đầu đo biến dạng lên thanh chống.","The strain gauge is not working.","Đầu đo biến dạng không hoạt động.","gas"],
+["barrette","/bəˈret/","cọc barrette","The barrette is built like a diaphragm wall panel.","Cọc barrette thi công như một panel tường vây.","Barrettes carry the building columns.","Cọc barrette đỡ các cột của tòa nhà.","panel"],
+["crawler crane","/ˈkrɔːlə kreɪn/","cẩu bánh xích","The crawler crane needs steel plates.","Cẩu bánh xích cần tấm thép lót.","Move the crawler crane to panel ten.","Di chuyển cẩu bánh xích sang panel mười.","crane"]]},
+{k:"exc",n:"Đào đất, tầng hầm, hầm",w:[
+["open cut","/ˈəʊpən kʌt/","đào mở","Open cut is cheaper but needs more space.","Đào mở rẻ hơn nhưng cần nhiều mặt bằng.","We use open cut for the ramp.","Chúng ta đào mở cho đoạn dốc.","excav"],
+["cut and cover","/ˌkʌt ən ˈkʌvə/","đào và lấp (đào hở rồi lấp lại)","The station is built by cut and cover.","Nhà ga thi công bằng phương pháp đào và lấp.","Cut and cover will close the road for a year.","Đào và lấp sẽ đóng đường một năm.","topdown"],
+["sheet pile","/ʃiːt paɪl/","cừ thép (cừ larsen)","Drive the sheet piles around the pit.","Đóng cừ thép quanh hố.","Pull out the sheet piles after backfill.","Nhổ cừ sau khi lấp đất.","dwall"],
+["soldier pile","/ˈsəʊldʒə paɪl/","cọc chống (soldier pile)","Timber lagging is fixed between soldier piles.","Ván gỗ được chèn giữa các cọc chống.","Soldier piles are not watertight.","Cọc chống không kín nước.","kingpost"],
+["berm","/bɜːm/","cơ đất (phần đất chừa lại)","Keep the berm until the strut is installed.","Giữ cơ đất cho đến khi lắp thanh chống.","Do not remove the berm yet.","Chưa được đào cơ đất.","excav"],
+["slope","/sləʊp/","mái dốc","The slope is one to one point five.","Độ dốc mái là một trên một phẩy năm.","Cover the slope before the rain.","Che mái dốc trước khi mưa.","excav"],
+["corner brace","/ˈkɔːnə breɪs/","thanh chống góc","Install the corner braces first.","Lắp thanh chống góc trước.","The corner brace is too short.","Thanh chống góc bị ngắn.","strut"],
+["jacking","/ˈdʒækɪŋ/","kích (tạo lực)","Jacking force is two hundred tonnes.","Lực kích là hai trăm tấn.","Record the gauge reading during jacking.","Ghi số đồng hồ khi kích.","preload"],
+["deep well","/diːp wel/","giếng hạ nước sâu","Install six deep wells for dewatering.","Lắp sáu giếng sâu để hạ nước.","One deep well pump is broken.","Một bơm giếng sâu bị hỏng.","pump"],
+["wellpoint","/ˈwelpɔɪnt/","giếng kim","Wellpoints work well in sand.","Giếng kim hiệu quả trong đất cát.","Connect the wellpoints to the header pipe.","Nối các giếng kim vào ống góp.","pump"],
+["recharge well","/ˈriːtʃɑːdʒ wel/","giếng hồi nước (bổ cập)","Recharge wells protect nearby buildings.","Giếng hồi nước bảo vệ nhà lân cận.","Start the recharge well if settlement increases.","Chạy giếng hồi nước nếu lún tăng.","wt"],
+["uplift","/ˈʌplɪft/","đẩy nổi","The base slab must resist uplift.","Sàn đáy phải chống được đẩy nổi.","Do not stop dewatering before uplift is checked.","Không dừng hạ nước trước khi kiểm tra đẩy nổi.","heave"],
+["waterproofing membrane","/ˈwɔːtəpruːfɪŋ ˈmembreɪn/","màng chống thấm","Lay the waterproofing membrane under the slab.","Trải màng chống thấm dưới sàn.","The membrane is torn at the corner.","Màng chống thấm bị rách ở góc.","slab"],
+["temporary works","/ˈtemprəri wɜːks/","công trình tạm","Temporary works need their own design.","Công trình tạm cần thiết kế riêng.","Who checks the temporary works?","Ai kiểm tra công trình tạm?","formwork"],
+["face pressure","/feɪs ˈpreʃə/","áp lực mặt đào (TBM)","Keep the face pressure at two bars.","Giữ áp lực mặt đào ở hai bar.","Low face pressure can cause settlement.","Áp lực mặt đào thấp có thể gây lún.","tbm"],
+["cutterhead","/ˈkʌtəhed/","đầu cắt (TBM)","The cutterhead stopped turning.","Đầu cắt ngừng quay.","Change the cutters on the cutterhead.","Thay dao cắt trên đầu cắt.","tbm"],
+["ring build","/rɪŋ bɪld/","lắp vòng vỏ hầm","Ring build takes forty minutes.","Lắp một vòng vỏ hầm mất bốn mươi phút.","Check the ring build tolerance.","Kiểm tra dung sai lắp vòng.","segment"],
+["annulus","/ˈænjələs/","khe rỗng sau vỏ hầm","Fill the annulus with grout.","Bơm vữa lấp khe rỗng sau vỏ hầm.","The annulus is not fully grouted.","Khe rỗng chưa được bơm đầy vữa.","grout"],
+["launching shaft","/ˈlɔːntʃɪŋ ʃɑːft/","giếng xuất phát (TBM)","The TBM is assembled in the launching shaft.","TBM được lắp ráp trong giếng xuất phát.","The launching shaft is thirty metres deep.","Giếng xuất phát sâu ba mươi mét.","shaft"],
+["receiving shaft","/rɪˈsiːvɪŋ ʃɑːft/","giếng tiếp nhận (TBM)","The TBM will arrive at the receiving shaft in May.","TBM sẽ tới giếng tiếp nhận vào tháng Năm.","Prepare the cradle in the receiving shaft.","Chuẩn bị bệ đỡ trong giếng tiếp nhận.","shaft"],
+["break-out","/ˈbreɪk aʊt/","phá tường cho TBM ra (xuất phát)","The break-out is planned for next week.","Phá tường xuất phát dự kiến tuần sau.","Improve the ground before the break-out.","Gia cố đất trước khi phá tường xuất phát.","tbm"],
+["ground improvement","/ɡraʊnd ɪmˈpruːvmənt/","gia cố nền","Ground improvement is needed at the cross passage.","Cần gia cố nền tại hầm ngang.","Test the ground improvement before opening.","Kiểm tra vùng gia cố trước khi mở.","layers"],
+["jet grouting","/dʒet ˈɡraʊtɪŋ/","khoan phụt vữa cao áp (jet grouting)","Jet grouting makes soil columns.","Jet grouting tạo ra các cột đất xi măng.","Jet grouting pressure is very high.","Áp lực jet grouting rất cao.","grout"],
+["monitoring point","/ˈmɒnɪtərɪŋ pɔɪnt/","mốc quan trắc","Install monitoring points on the next building.","Lắp mốc quan trắc lên tòa nhà bên cạnh.","A monitoring point was damaged.","Một mốc quan trắc bị hỏng.","settle"],
+["alignment","/əˈlaɪnmənt/","tuyến (hầm, đường)","The tunnel alignment goes under the river.","Tuyến hầm đi dưới sông.","The TBM is ten millimetres off alignment.","TBM lệch tuyến mười mi-li-mét.","survey"]]},
+{k:"conc",n:"Bê tông, cốt thép",w:[
+["admixture","/ədˈmɪkstʃə/","phụ gia","The admixture is added at the plant.","Phụ gia được cho vào tại trạm trộn.","Do not add admixture on site.","Không được thêm phụ gia tại công trường.","beaker"],
+["retarder","/rɪˈtɑːdə/","phụ gia chậm ninh kết","Use a retarder for long pours.","Dùng phụ gia chậm ninh kết cho đợt đổ dài.","Too much retarder delays the strength.","Quá nhiều phụ gia chậm làm chậm phát triển cường độ.","clock"],
+["water-cement ratio","/ˈwɔːtə sɪˈment ˈreɪʃiəʊ/","tỷ lệ nước/xi măng","The water-cement ratio is zero point four.","Tỷ lệ nước/xi măng là không phẩy bốn.","Adding water changes the water-cement ratio.","Thêm nước làm thay đổi tỷ lệ nước/xi măng.","beaker"],
+["aggregate","/ˈæɡrɪɡət/","cốt liệu (đá, cát)","The aggregate size is twenty millimetres.","Kích thước cốt liệu là hai mươi mi-li-mét.","The aggregate is dirty.","Cốt liệu bị bẩn.","layers"],
+["delivery ticket","/dɪˈlɪvəri ˈtɪkɪt/","phiếu giao bê tông","Check the time on the delivery ticket.","Kiểm tra giờ trên phiếu giao bê tông.","Keep all delivery tickets for the record.","Giữ lại toàn bộ phiếu giao để lưu hồ sơ.","doc"],
+["rejection","/rɪˈdʒekʃn/","loại bỏ (không chấp nhận)","The truck was rejected because of low slump.","Xe bị trả về vì độ sụt thấp.","Write the rejection reason on the ticket.","Ghi lý do loại bỏ lên phiếu.","ncr"],
+["segregation","/ˌseɡrɪˈɡeɪʃn/","phân tầng (bê tông)","Do not drop concrete from high to avoid segregation.","Không đổ bê tông từ trên cao để tránh phân tầng.","Segregation causes honeycomb.","Phân tầng gây rỗ tổ ong.","honey"],
+["bleeding","/ˈbliːdɪŋ/","tách nước (bê tông)","There is bleeding water on the surface.","Có nước tách ra trên bề mặt.","Bleeding is high in this mix.","Cấp phối này bị tách nước nhiều.","drops"],
+["construction joint","/kənˈstrʌkʃn dʒɔɪnt/","mạch ngừng thi công","The construction joint is shown on the drawing.","Mạch ngừng được thể hiện trên bản vẽ.","Roughen the construction joint before the pour.","Tạo nhám mạch ngừng trước khi đổ.","coldj"],
+["bar bending schedule","/bɑː ˈbendɪŋ ˈʃedjuːl/","bảng thống kê cốt thép","Send the bar bending schedule to the yard.","Gửi bảng thống kê thép cho xưởng gia công.","The bar bending schedule has a mistake.","Bảng thống kê thép có lỗi.","doc"],
+["stirrup","/ˈstɪrəp/","cốt đai","The stirrup spacing is one hundred and fifty.","Khoảng cách cốt đai là một trăm năm mươi.","Add more stirrups near the support.","Thêm cốt đai gần gối.","cage"],
+["binding wire","/ˈbaɪndɪŋ waɪə/","dây thép buộc","Tie every crossing with binding wire.","Buộc mọi điểm giao bằng dây thép.","Bend the binding wire ends inward.","Bẻ đầu dây buộc vào trong.","rebar"],
+["embedded item","/ɪmˈbedɪd ˈaɪtəm/","chi tiết chôn sẵn","Check all embedded items before concreting.","Kiểm tra tất cả chi tiết chôn sẵn trước khi đổ.","The embedded plate moved during the pour.","Bản mã chôn sẵn bị xê dịch khi đổ.","coupler"],
+["shoring","/ˈʃɔːrɪŋ/","hệ chống đỡ (cây chống)","The shoring must stay for fourteen days.","Hệ chống phải giữ mười bốn ngày.","Check the shoring before the pour.","Kiểm tra hệ chống trước khi đổ.","formwork"],
+["stripping","/ˈstrɪpɪŋ/","tháo dỡ ván khuôn","Stripping time depends on strength.","Thời gian tháo ván khuôn phụ thuộc cường độ.","Do not start stripping too early.","Đừng tháo ván khuôn quá sớm.","formwork"],
+["mass concrete","/mæs ˈkɒŋkriːt/","bê tông khối lớn","The raft is mass concrete.","Móng bè là bê tông khối lớn.","Mass concrete needs temperature control.","Bê tông khối lớn cần kiểm soát nhiệt.","cube"],
+["thermocouple","/ˈθɜːməʊkʌpl/","đầu đo nhiệt độ","Install thermocouples in the raft.","Lắp đầu đo nhiệt trong móng bè.","The thermocouple shows seventy degrees.","Đầu đo nhiệt báo bảy mươi độ.","gas"],
+["hydration heat","/haɪˈdreɪʃn hiːt/","nhiệt thủy hóa","Hydration heat can cause cracks.","Nhiệt thủy hóa có thể gây nứt.","Use ice to reduce hydration heat.","Dùng đá lạnh để giảm nhiệt thủy hóa.","crack"],
+["concrete grade","/ˈkɒŋkriːt ɡreɪd/","cấp (mác) bê tông","The concrete grade is C40.","Cấp bê tông là C40.","Check the concrete grade on the ticket.","Kiểm tra cấp bê tông trên phiếu.","press"],
+["surface finish","/ˈsɜːfɪs ˈfɪnɪʃ/","hoàn thiện bề mặt","The surface finish is not acceptable.","Bề mặt hoàn thiện không đạt.","Use a power float for the surface finish.","Dùng máy xoa để hoàn thiện bề mặt.","slab"]]},
+{k:"safe",n:"An toàn",w:[
+["exclusion zone","/ɪkˈskluːʒn zəʊn/","vùng cấm vào","Keep everyone out of the exclusion zone.","Không cho ai vào vùng cấm.","Mark the exclusion zone with tape.","Đánh dấu vùng cấm bằng dây.","barricade"],
+["lockout tagout","/ˌlɒkaʊt ˈtæɡaʊt/","khóa và treo thẻ (cô lập nguồn)","Do lockout tagout before repairing the pump.","Khóa và treo thẻ trước khi sửa bơm.","Who has the key for the lockout?","Ai giữ chìa khóa cô lập?","key"],
+["outrigger","/ˈaʊtrɪɡə/","chân chống (cẩu)","Extend the outriggers fully.","Mở hết chân chống ra.","Put steel plates under the outriggers.","Đặt tấm thép dưới chân chống.","crane"],
+["rigging","/ˈrɪɡɪŋ/","công tác buộc cẩu","Only trained workers can do rigging.","Chỉ thợ đã đào tạo mới được buộc cẩu.","Check the rigging before lifting.","Kiểm tra buộc cẩu trước khi nâng.","crane"],
+["sling","/slɪŋ/","dây cẩu (cáp, dây vải)","The sling is damaged, throw it away.","Dây cẩu bị hỏng, loại bỏ đi.","Use a four-leg sling for the cage.","Dùng dây cẩu bốn nhánh cho lồng thép.","crane"],
+["shackle","/ˈʃækl/","ma ní","Tighten the shackle pin.","Vặn chặt chốt ma ní.","This shackle is too small for the load.","Ma ní này quá nhỏ so với tải.","key"],
+["tag line","/tæɡ laɪn/","dây lái hàng","Use a tag line to control the load.","Dùng dây lái để điều khiển hàng.","Never stand under the load, use the tag line.","Không đứng dưới hàng, hãy dùng dây lái.","signal"],
+["safe working load","/seɪf ˈwɜːkɪŋ ləʊd/","tải làm việc an toàn (SWL)","Check the safe working load on the sling.","Kiểm tra tải làm việc an toàn trên dây cẩu.","Never lift more than the safe working load.","Không bao giờ nâng quá tải làm việc an toàn.","loadtest"],
+["scaffolding","/ˈskæfəldɪŋ/","giàn giáo","The scaffolding needs a green tag.","Giàn giáo cần có thẻ xanh.","Do not change the scaffolding yourself.","Không tự ý thay đổi giàn giáo.","rail"],
+["fall arrest","/fɔːl əˈrest/","hệ chống rơi ngã","Use fall arrest when working at height.","Dùng hệ chống rơi khi làm việc trên cao.","The fall arrest system was inspected.","Hệ chống rơi đã được kiểm tra.","harness"],
+["lifeline","/ˈlaɪflaɪn/","dây cứu sinh","Hook onto the lifeline.","Móc vào dây cứu sinh.","Install a lifeline along the edge.","Lắp dây cứu sinh dọc mép sàn.","harness"],
+["housekeeping","/ˈhaʊskiːpɪŋ/","vệ sinh, sắp xếp công trường","Housekeeping is poor in the basement.","Vệ sinh ở tầng hầm kém.","Do housekeeping before the inspection.","Dọn dẹp trước buổi kiểm tra.","barricade"],
+["fire extinguisher","/ˈfaɪər ɪkˈstɪŋɡwɪʃə/","bình chữa cháy","Put a fire extinguisher near the welding.","Đặt bình chữa cháy gần chỗ hàn.","The fire extinguisher has expired.","Bình chữa cháy đã hết hạn.","aid"],
+["hot work","/hɒt wɜːk/","công việc phát nhiệt (hàn, cắt)","Hot work needs a permit.","Công việc hàn cắt cần giấy phép.","Stop hot work near the fuel tank.","Dừng hàn cắt gần bồn nhiên liệu.","permit"],
+["oxygen level","/ˈɒksɪdʒən ˈlevl/","nồng độ oxy","The oxygen level is nineteen point five percent.","Nồng độ oxy là mười chín phẩy năm phần trăm.","Check the oxygen level in the shaft.","Kiểm tra nồng độ oxy trong giếng.","gas"],
+["evacuation","/ɪˌvækjuˈeɪʃn/","sơ tán","We will have an evacuation drill on Friday.","Thứ Sáu sẽ diễn tập sơ tán.","Go to the assembly point during evacuation.","Đến điểm tập kết khi sơ tán.","exit"],
+["incident report","/ˈɪnsɪdənt rɪˈpɔːt/","báo cáo sự cố","Write the incident report today.","Viết báo cáo sự cố trong hôm nay.","The incident report must include photos.","Báo cáo sự cố phải kèm ảnh.","ncr"],
+["unsafe act","/ʌnˈseɪf ækt/","hành vi không an toàn","Standing under the load is an unsafe act.","Đứng dưới hàng đang cẩu là hành vi không an toàn.","Stop any unsafe act you see.","Ngăn chặn mọi hành vi không an toàn bạn thấy.","warn"],
+["earplugs","/ˈɪəplʌɡz/","nút tai chống ồn","Wear earplugs near the generator.","Đeo nút tai gần máy phát điện.","Earplugs are in the store.","Nút tai có trong kho.","ppe"],
+["safety induction","/ˈseɪfti ɪnˈdʌkʃn/","huấn luyện an toàn đầu vào","New workers must attend the safety induction.","Công nhân mới phải học an toàn đầu vào.","The safety induction takes one hour.","Buổi huấn luyện an toàn kéo dài một tiếng.","talk"],
+["stop work","/stɒp wɜːk/","dừng công việc","Anyone can stop work if it is unsafe.","Ai cũng có quyền dừng việc nếu không an toàn.","The HSE officer issued a stop work order.","Cán bộ HSE ra lệnh dừng việc.","near"]]},
+{k:"meet",n:"Họp, báo cáo",w:[
+["baseline schedule","/ˈbeɪslaɪn ˈʃedjuːl/","tiến độ gốc","Compare the progress with the baseline schedule.","So sánh tiến độ với tiến độ gốc.","The baseline schedule was approved in March.","Tiến độ gốc được duyệt vào tháng Ba.","gantt"],
+["critical path","/ˈkrɪtɪkl pɑːθ/","đường găng","The diaphragm wall is on the critical path.","Tường vây nằm trên đường găng.","Any delay on the critical path delays the project.","Chậm trên đường găng sẽ làm chậm cả dự án.","gantt"],
+["milestone","/ˈmaɪlstəʊn/","mốc tiến độ","The next milestone is the B3 slab.","Mốc tiếp theo là sàn B3.","We missed the milestone by one week.","Chúng ta trễ mốc một tuần.","setout"],
+["catch up","/kætʃ ʌp/","đuổi kịp (tiến độ)","We need to work Sundays to catch up.","Cần làm Chủ nhật để đuổi kịp tiến độ.","Can you catch up by the end of the month?","Anh có kịp đuổi tiến độ trước cuối tháng không?","bars"],
+["recovery plan","/rɪˈkʌvəri plæn/","kế hoạch khắc phục tiến độ","Submit a recovery plan by Monday.","Nộp kế hoạch khắc phục trước thứ Hai.","The recovery plan adds a second rig.","Kế hoạch khắc phục bổ sung máy khoan thứ hai.","gantt"],
+["extension of time","/ɪkˈstenʃn əv taɪm/","gia hạn thời gian","We will apply for an extension of time.","Chúng tôi sẽ xin gia hạn thời gian.","The rain gives us a right to an extension of time.","Mưa cho chúng ta quyền được gia hạn.","cal"],
+["claim","/kleɪm/","khiếu nại (đòi chi phí, thời gian)","The contractor submitted a claim.","Nhà thầu đã nộp khiếu nại.","Keep records to support the claim.","Lưu hồ sơ để làm căn cứ khiếu nại.","doc"],
+["payment application","/ˈpeɪmənt ˌæplɪˈkeɪʃn/","hồ sơ đề nghị thanh toán","Send the payment application this week.","Gửi hồ sơ đề nghị thanh toán trong tuần này.","The payment application needs the quantity sheets.","Hồ sơ thanh toán cần bảng khối lượng.","doc"],
+["bill of quantities","/bɪl əv ˈkwɒntətiz/","bảng khối lượng (BOQ)","This item is not in the bill of quantities.","Hạng mục này không có trong bảng khối lượng.","Check the rate in the bill of quantities.","Kiểm tra đơn giá trong BOQ.","bars"],
+["RFI","/ˌɑːr ef ˈaɪ/","yêu cầu làm rõ thông tin","I will raise an RFI about the rebar detail.","Tôi sẽ gửi RFI về chi tiết thép.","The RFI has no answer after two weeks.","RFI hai tuần chưa được trả lời.","issue"],
+["transmittal","/trænzˈmɪtl/","phiếu chuyển hồ sơ","Attach a transmittal to every submission.","Kèm phiếu chuyển cho mỗi lần nộp hồ sơ.","The transmittal number is T-125.","Số phiếu chuyển là T-125.","doc"],
+["revision","/rɪˈvɪʒn/","phiên bản sửa đổi","Use revision C of the drawing.","Dùng bản vẽ phiên bản C.","The old revision must be removed from site.","Phải thu hồi bản cũ khỏi công trường.","draw"],
+["specification","/ˌspesɪfɪˈkeɪʃn/","chỉ dẫn kỹ thuật","The specification requires a slump of eighteen.","Chỉ dẫn kỹ thuật yêu cầu độ sụt mười tám.","Please check the specification for curing.","Vui lòng xem chỉ dẫn kỹ thuật về bảo dưỡng.","doc"],
+["inspection and test plan","/ɪnˈspekʃn ən test plæn/","kế hoạch kiểm tra và thí nghiệm (ITP)","Follow the inspection and test plan.","Làm theo kế hoạch kiểm tra và thí nghiệm.","The ITP shows a hold point here.","ITP có điểm dừng chờ nghiệm thu ở đây.","magnify"],
+["punch list","/pʌntʃ lɪst/","danh sách tồn tại cần sửa","Close the punch list before handover.","Hoàn thành danh sách tồn tại trước bàn giao.","There are twenty items on the punch list.","Danh sách tồn tại có hai mươi mục.","doc"],
+["corrective action","/kəˈrektɪv ˈækʃn/","hành động khắc phục","What is the corrective action for this NCR?","Hành động khắc phục cho NCR này là gì?","The corrective action was completed.","Hành động khắc phục đã hoàn thành.","stamp"],
+["root cause","/ruːt kɔːz/","nguyên nhân gốc","We need to find the root cause.","Cần tìm ra nguyên nhân gốc.","The root cause was poor base cleaning.","Nguyên nhân gốc là vệ sinh đáy hố kém.","magnify"],
+["interface","/ˈɪntəfeɪs/","phần giao nhau (giữa các gói thầu)","There is an interface issue with the MEP team.","Có vấn đề giao nhau với đội cơ điện.","Hold an interface meeting every Tuesday.","Họp phối hợp giao diện mỗi thứ Ba.","coord"],
+["scope of work","/skəʊp əv wɜːk/","phạm vi công việc","This is not in our scope of work.","Việc này không thuộc phạm vi của chúng tôi.","Please confirm the scope of work in writing.","Vui lòng xác nhận phạm vi công việc bằng văn bản.","doc"],
+["site diary","/saɪt ˈdaɪəri/","nhật ký công trường","Write the weather in the site diary.","Ghi thời tiết vào nhật ký công trường.","The consultant signs the site diary daily.","Tư vấn ký nhật ký công trường hằng ngày.","doc"],
+["progress meeting","/ˈprəʊɡres ˈmiːtɪŋ/","họp tiến độ","The progress meeting is every Thursday.","Họp tiến độ vào mỗi thứ Năm.","Prepare photos for the progress meeting.","Chuẩn bị ảnh cho buổi họp tiến độ.","meet"],
+["action item","/ˈækʃn ˈaɪtəm/","việc cần làm (sau họp)","Who owns this action item?","Ai phụ trách việc này?","Close all action items before the next meeting.","Hoàn thành mọi việc trước buổi họp sau.","doc"],
+["escalate","/ˈeskəleɪt/","báo cáo lên cấp trên","If they don't answer, escalate it to the manager.","Nếu họ không trả lời, báo lên quản lý.","I will escalate this issue to the client.","Tôi sẽ báo vấn đề này lên chủ đầu tư.","issue"],
+["follow up","/ˈfɒləʊ ʌp/","theo dõi, đôn đốc","Please follow up with the supplier.","Vui lòng đôn đốc nhà cung cấp.","I will follow up on the RFI tomorrow.","Mai tôi sẽ theo dõi lại RFI.","coord"]]}];
+T2.push(
+{k:"time",n:"Thời gian",w:[
+["shift","/ʃɪft/","ca làm việc","The next shift starts at six.","Ca tiếp theo bắt đầu lúc sáu giờ.","Who is the engineer on this shift?","Ai là kỹ sư trực ca này?","clock"],
+["night shift","/naɪt ʃɪft/","ca đêm","I am on night shift this week.","Tuần này tôi làm ca đêm.","The night shift will pour two piles.","Ca đêm sẽ đổ hai cọc.","nightrig"],
+["overtime","/ˈəʊvətaɪm/","làm thêm giờ","We need two hours of overtime today.","Hôm nay cần làm thêm hai tiếng.","Overtime must be approved first.","Làm thêm giờ phải được duyệt trước.","clock"],
+["on time","/ɒn taɪm/","đúng giờ","The concrete arrived on time.","Bê tông đến đúng giờ.","Please be on time for the meeting.","Vui lòng đến họp đúng giờ.","clock"],
+["ahead of schedule","/əˈhed əv ˈʃedjuːl/","vượt tiến độ","We are two days ahead of schedule.","Chúng ta đang vượt tiến độ hai ngày.","The excavation is ahead of schedule.","Công tác đào đang vượt tiến độ.","gantt"],
+["in advance","/ɪn ədˈvɑːns/","trước (báo trước)","Tell me one day in advance.","Báo tôi trước một ngày.","Book the crane in advance.","Đặt cẩu trước.","cal"],
+["as soon as possible","/əz suːn əz ˈpɒsəbl/","càng sớm càng tốt","Fix the pump as soon as possible.","Sửa máy bơm càng sớm càng tốt.","Please reply as soon as possible.","Vui lòng trả lời càng sớm càng tốt.","clock"],
+["by the end of the day","/baɪ ði end əv ðə deɪ/","trước khi hết ngày","Send the report by the end of the day.","Gửi báo cáo trước khi hết ngày.","We will finish the cage by the end of the day.","Chúng ta sẽ làm xong lồng thép trong hôm nay.","clock"],
+["the day after tomorrow","/ðə deɪ ˈɑːftə təˈmɒrəʊ/","ngày kia","The inspection is the day after tomorrow.","Ngày kia nghiệm thu.","The crane will come the day after tomorrow.","Ngày kia cẩu sẽ đến.","cal"],
+["at the moment","/æt ðə ˈməʊmənt/","lúc này, hiện tại","The rig is not working at the moment.","Lúc này máy khoan không hoạt động.","At the moment we are at thirty metres.","Hiện tại chúng ta ở độ sâu ba mươi mét.","clock"],
+["so far","/səʊ fɑː/","cho đến nay","So far we have finished ten piles.","Đến nay chúng ta đã xong mười cọc.","Everything is fine so far.","Đến giờ mọi thứ đều ổn.","bars"],
+["already","/ɔːlˈredi/","đã ... rồi","I have already sent the drawing.","Tôi đã gửi bản vẽ rồi.","The truck has already left the plant.","Xe đã rời trạm trộn rồi.","stamp"],
+["not yet","/nɒt jet/","chưa","The cage is not ready yet.","Lồng thép chưa sẵn sàng.","Has the consultant arrived? Not yet.","Tư vấn đến chưa? Chưa.","clock"],
+["until","/ənˈtɪl/","cho đến khi","Keep pumping until the water is clear.","Tiếp tục bơm cho đến khi nước trong.","Wait here until I call you.","Đợi ở đây cho đến khi tôi gọi.","clock"],
+["within","/wɪˈðɪn/","trong vòng","Pour the concrete within two hours.","Đổ bê tông trong vòng hai tiếng.","Reply within three working days.","Trả lời trong vòng ba ngày làm việc.","clock"],
+["duration","/djuˈreɪʃn/","thời lượng (thời gian thực hiện)","The duration of the pour is six hours.","Thời gian đổ là sáu tiếng.","What is the duration of this activity?","Công việc này mất bao lâu?","gantt"],
+["fortnight","/ˈfɔːtnaɪt/","hai tuần","The look-ahead covers the next fortnight.","Kế hoạch tới bao gồm hai tuần tiếp theo.","We meet the client once a fortnight.","Hai tuần chúng ta họp chủ đầu tư một lần.","cal"],
+["half past","/hɑːf pɑːst/","… giờ rưỡi","The meeting starts at half past eight.","Cuộc họp bắt đầu lúc tám giờ rưỡi.","The truck came at half past ten.","Xe đến lúc mười giờ rưỡi.","clock"],
+["quarter to","/ˈkwɔːtə tuː/","kém mười lăm","Be here at quarter to seven.","Có mặt ở đây lúc bảy giờ kém mười lăm.","It is quarter to five, let's finish.","Năm giờ kém mười lăm rồi, kết thúc thôi.","clock"],
+["around","/əˈraʊnd/","khoảng (thời gian, số lượng)","The rig will arrive around noon.","Máy khoan sẽ đến khoảng trưa.","It takes around three hours.","Mất khoảng ba tiếng.","clock"],
+["working hours","/ˈwɜːkɪŋ ˈaʊəz/","giờ làm việc","Noisy work is allowed only in working hours.","Việc gây ồn chỉ được làm trong giờ làm việc.","Our working hours are seven to five.","Giờ làm việc của chúng ta là từ bảy đến năm giờ.","clock"],
+["public holiday","/ˈpʌblɪk ˈhɒlədeɪ/","ngày nghỉ lễ","The site is closed on the public holiday.","Công trường nghỉ vào ngày lễ.","Do we work during the public holiday?","Ngày lễ chúng ta có làm không?","cal"]]},
+{k:"phr",n:"Câu giao tiếp ngắn",w:[
+["Could you say that again?","/kʊd juː seɪ ðæt əˈɡen/","Anh nói lại được không?","Sorry, could you say that again?","Xin lỗi, anh nói lại được không?","The line is bad. Could you say that again?","Sóng kém quá. Anh nói lại được không?","issue"],
+["Please speak slowly.","/pliːz spiːk ˈsləʊli/","Vui lòng nói chậm thôi.","My English is not good, please speak slowly.","Tiếng Anh của tôi chưa tốt, vui lòng nói chậm.","Please speak slowly, it is noisy here.","Vui lòng nói chậm, ở đây ồn quá.","talk"],
+["What do you mean?","/wɒt duː juː miːn/","Ý anh là gì?","What do you mean by hold point?","Anh nói hold point nghĩa là gì?","What do you mean? Which panel?","Ý anh là sao? Panel nào?","issue"],
+["Let me check.","/let miː tʃek/","Để tôi kiểm tra.","Let me check the drawing.","Để tôi xem bản vẽ.","I'm not sure. Let me check.","Tôi không chắc. Để tôi kiểm tra.","magnify"],
+["I'll get back to you.","/aɪl ɡet bæk tə juː/","Tôi sẽ trả lời anh sau.","I'll get back to you this afternoon.","Chiều nay tôi sẽ trả lời anh.","Let me ask my manager. I'll get back to you.","Để tôi hỏi quản lý. Tôi sẽ báo lại anh.","coord"],
+["No problem.","/nəʊ ˈprɒbləm/","Không vấn đề gì.","Can you move the truck? No problem.","Anh dời xe được không? Không vấn đề gì.","No problem, we can start earlier.","Không sao, chúng tôi có thể bắt đầu sớm hơn.","stamp"],
+["Hold on a second.","/həʊld ɒn ə ˈsekənd/","Chờ một chút.","Hold on a second, I'm on the phone.","Chờ chút, tôi đang nghe điện thoại.","Hold on a second, the crane is moving.","Chờ chút, cẩu đang di chuyển.","clock"],
+["Go ahead.","/ɡəʊ əˈhed/","Cứ làm đi. / Mời anh.","The consultant said go ahead with the pour.","Tư vấn nói cứ đổ bê tông đi.","Can I start? Yes, go ahead.","Tôi bắt đầu được chưa? Được, làm đi.","signal"],
+["Watch out!","/wɒtʃ aʊt/","Coi chừng!","Watch out! The load is swinging.","Coi chừng! Hàng đang lắc.","Watch out for the open hole.","Coi chừng cái hố đang mở.","warn"],
+["Be careful.","/bi ˈkeəfl/","Cẩn thận.","Be careful, the floor is wet.","Cẩn thận, sàn bị ướt.","Be careful when you go down the ladder.","Cẩn thận khi xuống thang.","warn"],
+["That's fine.","/ðæts faɪn/","Được rồi. / Ổn.","That's fine, you can continue.","Được rồi, anh có thể tiếp tục.","Ten millimetres? That's fine.","Mười mi-li-mét à? Vậy là ổn.","stamp"],
+["I'm not sure.","/aɪm nɒt ʃʊə/","Tôi không chắc.","I'm not sure about the depth.","Tôi không chắc về độ sâu.","I'm not sure, let me ask the foreman.","Tôi không chắc, để tôi hỏi đốc công.","issue"],
+["I agree.","/aɪ əˈɡriː/","Tôi đồng ý.","I agree with your proposal.","Tôi đồng ý với đề xuất của anh.","I agree, we need more manpower.","Tôi đồng ý, chúng ta cần thêm người.","meet"],
+["I don't think so.","/aɪ dəʊnt θɪŋk səʊ/","Tôi không nghĩ vậy.","Is the cage ready? I don't think so.","Lồng thép xong chưa? Tôi nghĩ là chưa.","I don't think so, the slump is too low.","Tôi không nghĩ vậy, độ sụt quá thấp.","issue"],
+["Keep going.","/kiːp ˈɡəʊɪŋ/","Tiếp tục đi.","Keep going, it looks good.","Tiếp tục đi, trông ổn đấy.","Keep going until you reach the toe level.","Tiếp tục cho đến khi tới cao độ mũi cọc.","signal"],
+["Wait for my signal.","/weɪt fə maɪ ˈsɪɡnəl/","Chờ hiệu lệnh của tôi.","Do not lift. Wait for my signal.","Đừng nâng. Chờ hiệu lệnh của tôi.","Operator, wait for my signal.","Anh lái cẩu, chờ hiệu lệnh của tôi.","signal"],
+["Copy that.","/ˈkɒpi ðæt/","Rõ. / Đã nghe.","Stop the pump. Copy that.","Dừng bơm. Rõ.","Copy that, I will come now.","Rõ, tôi tới ngay.","talk"],
+["On my way.","/ɒn maɪ weɪ/","Tôi đang tới.","I'm on my way to panel five.","Tôi đang tới panel năm.","On my way, five minutes.","Tôi đang tới, năm phút nữa.","exit"],
+["Sorry I'm late.","/ˈsɒri aɪm leɪt/","Xin lỗi tôi đến muộn.","Sorry I'm late, the traffic was bad.","Xin lỗi tôi đến muộn, đường kẹt quá.","Sorry I'm late, I was in the shaft.","Xin lỗi tôi đến muộn, tôi đang ở dưới giếng.","clock"],
+["Thanks for your help.","/θæŋks fə jə help/","Cảm ơn anh đã giúp.","Thanks for your help with the survey.","Cảm ơn anh đã giúp phần đo đạc.","Thanks for your help, see you tomorrow.","Cảm ơn anh đã giúp, hẹn mai gặp.","people"],
+["Any questions?","/ˈeni ˈkwestʃənz/","Có câu hỏi nào không?","That's all for today. Any questions?","Hôm nay đến đây thôi. Có ai hỏi gì không?","Any questions about the lifting plan?","Có câu hỏi nào về kế hoạch cẩu không?","meet"],
+["Let's start.","/lets stɑːt/","Chúng ta bắt đầu nhé.","Everyone is here. Let's start.","Mọi người đến đủ rồi. Bắt đầu nhé.","Let's start with safety.","Hãy bắt đầu với phần an toàn.","meet"]]});
+
+T2.forEach(t=>{t.lv=2;t.w=t.w.map(a=>{EX[a[0]]=[a[4],a[5],a[6]];PIC[a[0]]=a[7];return a.slice(0,4)})});
+
+// ---------- Level 2 model dialogues: [speaker: 0 = partner, 1 = you, English, Vietnamese] ----------
+const DLG={
+pile:{a:"Tom",t:"Kiểm tra cọc ca đêm",l:[
+[0,"Good evening. Which pile are you drilling now?","Chào buổi tối. Anh đang khoan cọc nào?"],
+[1,"Good evening. This is pile P24. We are at thirty-five metres now.","Chào anh. Đây là cọc P24. Hiện đang ở độ sâu ba mươi lăm mét."],
+[0,"What is the toe level for this pile?","Cao độ mũi cọc này là bao nhiêu?"],
+[1,"The toe level is minus forty-two, so we still have seven metres to go.","Cao độ mũi là âm bốn mươi hai, nên còn bảy mét nữa."],
+[0,"Did you check the slurry density and the sand content?","Anh đã kiểm tra tỷ trọng dung dịch và hàm lượng cát chưa?"],
+[1,"Yes, the density is one point zero eight and the sand content is three percent.","Rồi, tỷ trọng là một phẩy không tám, hàm lượng cát ba phần trăm."],
+[0,"Good. After drilling, I want to see the sounding and the base cleaning.","Tốt. Khoan xong tôi muốn xem đo dò độ sâu và vệ sinh đáy hố."],
+[1,"No problem. I will call you when we reach the toe level, maybe around midnight.","Không vấn đề gì. Tôi sẽ gọi anh khi tới mũi cọc, chắc khoảng nửa đêm."],
+[0,"Is the rebar cage ready? I saw some spacers missing this afternoon.","Lồng thép xong chưa? Chiều nay tôi thấy thiếu vài con kê."],
+[1,"We have already fixed them. The cage passed our internal check at five.","Chúng tôi đã gắn bổ sung rồi. Lồng thép đã qua kiểm tra nội bộ lúc năm giờ."],
+[0,"OK. Make sure the tremie pipe stays in the concrete during the pour.","Được. Nhớ giữ ống tremie ngập trong bê tông khi đổ."],
+[1,"Copy that. I will record the concrete level after each truck.","Rõ. Tôi sẽ ghi cao độ mặt bê tông sau mỗi xe."]]},
+dwall:{a:"Mike",t:"Panel gặp lớp đất cứng",l:[
+[0,"Morning. We have a problem with panel twelve. The grab cannot cut the hard layer.","Chào anh. Panel mười hai có vấn đề. Gầu ngoạm không cắt được lớp đất cứng."],
+[1,"How deep are you now?","Bây giờ đào sâu bao nhiêu rồi?"],
+[0,"About twenty-six metres. The design depth is thirty-two.","Khoảng hai mươi sáu mét. Độ sâu thiết kế là ba mươi hai."],
+[1,"OK. We need the trench cutter for the rest. It is working on panel eight at the moment.","Được. Phần còn lại cần máy cắt. Hiện máy đang làm ở panel tám."],
+[0,"When can it move here?","Khi nào máy chuyển qua đây được?"],
+[1,"Probably tomorrow afternoon. Keep the trench full of slurry until then.","Có lẽ chiều mai. Giữ hố đầy dung dịch cho tới lúc đó."],
+[0,"Sure. Also, the slurry is getting thick. I think it has cement contamination.","Được. Còn nữa, dung dịch đang đặc lại. Tôi nghĩ bị nhiễm xi măng."],
+[1,"Send a sample to the lab and run the desanding plant longer tonight.","Gửi mẫu cho phòng thí nghiệm và tối nay chạy trạm tách cát lâu hơn."],
+[0,"Will do. What about the stop end for panel eleven? Can we pull it out now?","Sẽ làm. Còn tấm chặn đầu panel mười một? Rút ra bây giờ được chưa?"],
+[1,"Not yet. The concrete needs at least four more hours. Wait for my signal.","Chưa. Bê tông cần ít nhất bốn tiếng nữa. Chờ hiệu lệnh của tôi."],
+[0,"Copy that. I will tell the crane operator.","Rõ. Tôi sẽ báo lái cẩu."],
+[1,"Thanks. Please send me the daily record by the end of the shift.","Cảm ơn. Gửi tôi nhật ký trong ngày trước khi hết ca nhé."]]},
+exc:{a:"David",t:"Đi kiểm tra hố đào",l:[
+[0,"How is the excavation going?","Công tác đào thế nào rồi?"],
+[1,"We are at level B2 now, about one metre above the second strut level.","Hiện đang ở tầng B2, cách cao độ thanh chống tầng hai khoảng một mét."],
+[0,"Are the second level struts ready?","Thanh chống tầng hai đã sẵn sàng chưa?"],
+[1,"The struts are on site. We will install them after we reach the level, maybe on Thursday.","Thanh chống đã về công trường. Đào tới cao độ thì lắp, chắc vào thứ Năm."],
+[0,"What does the monitoring show?","Số liệu quan trắc thế nào?"],
+[1,"The wall deflection is eighteen millimetres. The alarm level is thirty, so we are fine so far.","Chuyển vị tường là mười tám mi-li-mét. Ngưỡng cảnh báo là ba mươi, nên tới giờ vẫn ổn."],
+[0,"And the settlement of the building next door?","Còn lún của tòa nhà bên cạnh?"],
+[1,"About four millimetres. We read the monitoring points twice a day.","Khoảng bốn mi-li-mét. Chúng tôi đọc mốc quan trắc hai lần mỗi ngày."],
+[0,"Good. I saw water in the corner near the ramp. Is it a leakage?","Tốt. Tôi thấy có nước ở góc gần dốc. Có phải bị rò rỉ không?"],
+[1,"Yes, a small leakage at a panel joint. We will seal it with grout today.","Vâng, rò rỉ nhỏ ở mối nối panel. Hôm nay chúng tôi sẽ bơm vữa bịt lại."],
+[0,"Please keep the dewatering running all weekend.","Nhớ cho hạ nước ngầm chạy suốt cuối tuần."],
+[1,"Understood. I will also send you photos and the monitoring report this evening.","Đã rõ. Tối nay tôi cũng sẽ gửi anh ảnh và báo cáo quan trắc."]]},
+conc:{a:"Anna",t:"Kiểm tra xe bê tông đầu tiên",l:[
+[0,"Is this the first truck for the slab?","Đây là xe đầu tiên cho sàn phải không?"],
+[1,"Yes. It arrived at half past eight. Here is the delivery ticket.","Vâng. Xe đến lúc tám giờ rưỡi. Đây là phiếu giao hàng."],
+[0,"The batch time was seven forty. That's within ninety minutes, so it's OK.","Giờ trộn là bảy giờ bốn mươi. Trong vòng chín mươi phút nên được."],
+[1,"Shall we do the slump test now?","Chúng ta làm thí nghiệm độ sụt bây giờ nhé?"],
+[0,"Yes, and take six test samples from this truck.","Được, và lấy sáu mẫu thí nghiệm từ xe này."],
+[1,"The slump is one hundred and sixty millimetres. The specification allows one fifty to two hundred.","Độ sụt là một trăm sáu mươi mi-li-mét. Chỉ dẫn kỹ thuật cho phép từ một trăm năm mươi đến hai trăm."],
+[0,"Good. Did you check the cover and the embedded items?","Tốt. Anh đã kiểm tra lớp bảo vệ và chi tiết chôn sẵn chưa?"],
+[1,"Yes, we checked them yesterday. The inspection request was signed.","Rồi, chúng tôi kiểm tra hôm qua. Phiếu yêu cầu nghiệm thu đã được ký."],
+[0,"Please don't add water on site. If the slump is low, reject the truck.","Đừng thêm nước tại công trường. Nếu độ sụt thấp thì trả xe về."],
+[1,"I agree. I will tell the pump operator and the foreman.","Tôi đồng ý. Tôi sẽ báo người vận hành bơm và đốc công."],
+[0,"Also, where is the construction joint for today's pour?","Còn mạch ngừng của đợt đổ hôm nay ở đâu?"],
+[1,"Along grid line five, as shown on the shop drawing. We will finish around four p.m.","Dọc trục năm, như trên bản vẽ thi công. Khoảng bốn giờ chiều sẽ xong."]]},
+safe:{a:"James",t:"Kiểm tra trước khi cẩu lồng thép",l:[
+[0,"Before you start, who is the signalman for this lift?","Trước khi bắt đầu, ai là người ra hiệu cho lần cẩu này?"],
+[1,"Mr. Hung is the signalman. He has a valid certificate.","Anh Hùng là người ra hiệu. Anh ấy có chứng chỉ còn hiệu lực."],
+[0,"Good. Have you checked the slings and the shackles?","Tốt. Đã kiểm tra dây cẩu và ma ní chưa?"],
+[1,"Yes, all slings were inspected this morning. The cage weighs twelve tonnes.","Rồi, toàn bộ dây cẩu được kiểm tra sáng nay. Lồng thép nặng mười hai tấn."],
+[0,"What is the safe working load of the crane at this radius?","Tải làm việc an toàn của cẩu ở bán kính này là bao nhiêu?"],
+[1,"Twenty tonnes, according to the lifting plan.","Hai mươi tấn, theo kế hoạch cẩu."],
+[0,"OK. Set up the exclusion zone and keep everyone out.","Được. Lập vùng cấm và không cho ai vào."],
+[1,"We have put barricades around the area. The tag lines are ready too.","Chúng tôi đã đặt rào chắn quanh khu vực. Dây lái hàng cũng sẵn sàng."],
+[0,"One more thing. I saw a worker without a harness on the scaffolding.","Còn một việc. Tôi thấy một công nhân không đeo dây an toàn trên giàn giáo."],
+[1,"Sorry about that. I will stop him and talk to his supervisor.","Xin lỗi về chuyện đó. Tôi sẽ dừng anh ấy lại và nói với tổ trưởng."],
+[0,"Please report it as an unsafe act in the daily safety report.","Hãy ghi đó là hành vi không an toàn trong báo cáo an toàn ngày."],
+[1,"Copy that. We will discuss it in tomorrow's toolbox talk.","Rõ. Chúng tôi sẽ nói về việc này trong buổi họp an toàn sáng mai."]]},
+meet:{a:"Peter",t:"Họp tiến độ hằng tuần",l:[
+[0,"Let's start. How is the progress this week?","Bắt đầu nhé. Tuần này tiến độ thế nào?"],
+[1,"We finished eight bored piles and three diaphragm wall panels.","Chúng tôi làm xong tám cọc khoan nhồi và ba panel tường vây."],
+[0,"According to the baseline schedule, you should have five panels.","Theo tiến độ gốc thì phải xong năm panel."],
+[1,"That's right. We are two panels behind because of the hard layer.","Đúng vậy. Chúng tôi chậm hai panel vì gặp lớp đất cứng."],
+[0,"How will you catch up?","Các anh sẽ đuổi kịp tiến độ thế nào?"],
+[1,"We will add a second trench cutter next week and work two shifts.","Tuần sau chúng tôi bổ sung máy cắt thứ hai và làm hai ca."],
+[0,"Please submit a recovery plan by Friday.","Vui lòng nộp kế hoạch khắc phục trước thứ Sáu."],
+[1,"No problem. We also need an answer to our RFI about the starter bars.","Không vấn đề gì. Chúng tôi cũng cần câu trả lời cho RFI về thép chờ."],
+[0,"I will follow up with the designer. Any other issues?","Tôi sẽ đôn đốc bên thiết kế. Còn vấn đề gì khác không?"],
+[1,"Yes. We need approval for the method statement for the king posts.","Có. Chúng tôi cần phê duyệt biện pháp thi công cột chống tạm."],
+[0,"OK. I will check it and get back to you within three days.","Được. Tôi sẽ xem và trả lời anh trong vòng ba ngày."],
+[1,"Thank you. I will send the minutes of meeting this afternoon.","Cảm ơn anh. Chiều nay tôi sẽ gửi biên bản họp."]]},
+time:{a:"Ben",t:"Sắp xếp ca đổ bê tông",l:[
+[0,"What time does the night shift start?","Ca đêm bắt đầu lúc mấy giờ?"],
+[1,"It starts at half past six and finishes at six in the morning.","Bắt đầu lúc sáu giờ rưỡi và kết thúc lúc sáu giờ sáng."],
+[0,"Can we pour the pile cap tonight?","Tối nay đổ đài cọc được không?"],
+[1,"Not yet. The formwork inspection is at quarter to five.","Chưa được. Nghiệm thu ván khuôn lúc năm giờ kém mười lăm."],
+[0,"How long is the pour?","Đổ mất bao lâu?"],
+[1,"The duration is about five hours. We will start around eight.","Khoảng năm tiếng. Chúng tôi sẽ bắt đầu khoảng tám giờ."],
+[0,"Please book the pump in advance. Last time it came late.","Nhớ đặt bơm trước. Lần trước bơm đến muộn."],
+[1,"I have already booked it. It will arrive at seven thirty.","Tôi đã đặt rồi. Bơm sẽ đến lúc bảy giờ ba mươi."],
+[0,"Good. Will you need overtime tomorrow?","Tốt. Mai có cần làm thêm giờ không?"],
+[1,"Maybe two hours. The steel fixers must finish by the end of the day.","Có lẽ hai tiếng. Thợ thép phải xong trong ngày."],
+[0,"OK. Remember that Monday is a public holiday.","Được. Nhớ thứ Hai là ngày nghỉ lễ."],
+[1,"Yes, so we will finish the cage before the weekend.","Vâng, nên chúng tôi sẽ làm xong lồng thép trước cuối tuần."]]},
+phr:{a:"Sam",t:"Gọi bộ đàm khi cẩu hàng",l:[
+[0,"Hi, can you hear me? The radio is not clear.","Chào, anh nghe tôi không? Bộ đàm không rõ."],
+[1,"Sorry, could you say that again?","Xin lỗi, anh nói lại được không?"],
+[0,"I said, is the crane ready for the lift?","Tôi hỏi là cẩu đã sẵn sàng để nâng chưa?"],
+[1,"Hold on a second. Let me check with the operator.","Chờ chút. Để tôi hỏi lái cẩu."],
+[0,"OK, no problem.","Được, không sao."],
+[1,"Yes, the crane is ready. But please wait for my signal.","Vâng, cẩu sẵn sàng rồi. Nhưng chờ hiệu lệnh của tôi nhé."],
+[0,"Copy that. I'm on my way to the cage now.","Rõ. Tôi đang tới chỗ lồng thép."],
+[1,"Be careful, the ground is wet near the panel.","Cẩn thận, đất gần panel bị ướt."],
+[0,"Thanks. What do you mean by the second sling?","Cảm ơn. Anh nói dây cẩu thứ hai là sao?"],
+[1,"I mean the long sling on the left side. Please use that one.","Ý tôi là dây dài bên trái. Hãy dùng dây đó."],
+[0,"Got it. Any questions before we start?","Hiểu rồi. Có câu hỏi gì trước khi bắt đầu không?"],
+[1,"No. Let's start. Keep going slowly.","Không. Bắt đầu thôi. Cứ nâng từ từ."]]}};
+
+// ---------- grammar notes: pattern rules with Vietnamese explanations ----------
+const GR=(()=>{
+const lw=s=>s.toLowerCase().replace(/[’]/g,"'");
+const IRR="done|made|built|cast|shown|given|taken|broken|thrown|put|set|cut|found|seen|held|written|issued|sent|left|paid|told|kept|brought|bent|split|torn|known|laid|driven|run|begun|fixed";
+const IMP=new Set("check install use change clean move keep pump measure fix lift wear put follow report update submit read test do record take send please call prepare revise reduce raise mark break protect write cast pour backfill compact monitor cover remove repair add avoid treat label tighten hook tell book fill bend tie stop sign seal set start lock extend weld bring go hold wait watch be let let's get pull reach make close compare excavate roughen resubmit reply leave lay improve drive connect attach survey preload".split(" "));
+const R=[
+[s=>/\?$/.test(s.trim())&&/^(what|where|when|who|why|how|which)\b/.test(lw(s)),"Câu hỏi có từ để hỏi","Từ để hỏi (What/Where/When/How/Which…) + trợ động từ (is/are/do/does/did/can…) + chủ ngữ + động từ. Ví dụ: Where is your hard hat?"],
+[s=>/\?$/.test(s.trim())&&!/^(what|where|when|who|why|how|which)\b/.test(lw(s)),"Câu hỏi Có/Không","Đưa trợ động từ (Is/Are/Can/Do/Did/Has/Shall) lên trước chủ ngữ. Trả lời: Yes… / No… Ví dụ: Is the cage ready?"],
+[s=>/^(do not|don't|never)\b/.test(lw(s)),"Câu mệnh lệnh phủ định","Do not / Don't / Never + động từ nguyên mẫu = đừng, không được. Dùng để cấm hoặc nhắc nhở an toàn."],
+[s=>/^please\b/.test(lw(s))||/\bplease[.!]?$/.test(lw(s)),"Lời đề nghị lịch sự","Please + động từ nguyên mẫu. Lịch sự hơn câu mệnh lệnh trơn, nên dùng khi nói với tư vấn, chủ đầu tư."],
+[s=>/^let's\b/.test(lw(s)),"Rủ cùng làm: Let's","Let's (= let us) + động từ nguyên mẫu = chúng ta hãy… Ví dụ: Let's start."],
+[s=>IMP.has(lw(s).split(/[\s,]+/)[0])&&!/^(please|let's|do not|don't)\b/.test(lw(s))&&!/\?$/.test(s.trim()),"Câu mệnh lệnh","Bắt đầu bằng động từ nguyên mẫu, không có chủ ngữ (ngầm hiểu là 'you'). Dùng để giao việc, hướng dẫn trên công trường."],
+[s=>new RegExp("\\b(is|are|was|were|be|been|being)\\s+(not\\s+)?(\\w+ed|"+IRR+")\\b").test(lw(s))&&!/\b(is|are|was|were) (tired|interested|bored)\b/.test(lw(s)),"Câu bị động","be (is/are/was/were/be) + quá khứ phân từ (V3 hoặc V-ed). Dùng khi quan trọng là việc được làm, không cần nói ai làm. Ví dụ: The cage is inspected."],
+[s=>/\b(has|have|had)\s+(not\s+|already\s+|just\s+)?(\w+ed|been|done|made|sent|left|finished|reached|arrived|seen|taken|built|given)\b/.test(lw(s)),"Thì hiện tại hoàn thành","have/has + V3 (quá khứ phân từ). Nói việc đã xảy ra và còn liên quan đến hiện tại. Hay đi với already, yet, so far, just."],
+[s=>/\b(am|is|are|'re|'m)\s+(not\s+)?\w+ing\b/.test(lw(s))&&!/\bgoing to\b/.test(lw(s)),"Thì hiện tại tiếp diễn","am/is/are + V-ing. Nói việc đang diễn ra ngay lúc nói. Ví dụ: The crane is moving."],
+[s=>/\bgoing to\b/.test(lw(s)),"Tương lai với going to","am/is/are + going to + động từ nguyên mẫu. Nói kế hoạch đã định."],
+[s=>/\b(will|won't)\b|'ll\b/.test(lw(s)),"Thì tương lai đơn","will + động từ nguyên mẫu. Nói việc sẽ làm, lời hứa, quyết định ngay lúc nói. Phủ định: will not = won't."],
+[s=>/\b(must|can|cannot|can't|could|should|may|might|need to|needs to|has to|have to)\b/.test(lw(s)),"Động từ khuyết thiếu","must (phải), can (có thể), cannot (không thể), should (nên), need to (cần)… + động từ nguyên mẫu, không chia."],
+[s=>/^there (is|are|was|were)\b/.test(lw(s)),"Cấu trúc There is / There are","There is + danh từ số ít, There are + danh từ số nhiều = có… Ví dụ: There is leakage at panel five."],
+[s=>/\b(yesterday|ago|last (week|night|month|year|time))\b/.test(lw(s))||/\b(was|were|did|caused|stopped|arrived|came|failed|approved|issued|raised|missed|changed|reached|finished|checked|passed|submitted|collapsed|saw|said|had|rejected|revised|increased|advanced|sent|told|left)\b/.test(lw(s))||/\b(i|we|they|he|she|you)\s+\w+ed\b/.test(lw(s))&&!/\b(is|are|be|been|has|have)\s+\w+ed\b/.test(lw(s)),"Thì quá khứ đơn","Động từ chia quá khứ (V-ed hoặc dạng bất quy tắc: came, saw, was/were). Nói việc đã xong trong quá khứ."],
+[s=>/\b(before|after|for|without|by)\s+\w+ing\b/.test(lw(s)),"Giới từ + V-ing","Sau giới từ (before, after, for, without…) động từ thêm -ing. Ví dụ: before drilling, after concreting."],
+[s=>/\b(too|enough)\b/.test(lw(s)),"too / enough","too + tính từ = quá (mức không chấp nhận được). not + tính từ + enough = chưa đủ. Ví dụ: too short, not enough."],
+[s=>/\bif\b/.test(lw(s)),"Câu điều kiện loại 1","If + hiện tại đơn, mệnh đề chính dùng will / mệnh lệnh. Nói điều có thể xảy ra. Ví dụ: If the slump is low, reject the truck."],
+[s=>/\b(until|when|after|before|as soon as)\b\s+(i|we|you|it|they|he|she)\b/.test(lw(s)),"Mệnh đề thời gian","until / when / after / before + mệnh đề dùng thì hiện tại đơn, dù nói về tương lai. Ví dụ: Wait until I call you."]
+];
+const PRES=["Thì hiện tại đơn","Nói sự thật, số liệu, tình trạng hiện tại. Chủ ngữ số ít (he/she/it, the pile) → động từ thêm -s/-es; với 'be' dùng is (số ít) / are (số nhiều)."];
+const one=s=>{const out=[];for(const [f,n,v] of R){try{if(f(s))out.push([n,v])}catch(e){}if(out.length>=2)break}return out};
+return s=>{const parts=s.split(/(?<=[.?!])\s+/).filter(x=>x.split(" ").length>2||/\?$/.test(x));const out=[];for(const p of (parts.length?parts:[s]))for(const g of one(p))if(!out.some(o=>o[0]===g[0]))out.push(g);if(!out.length)out.push(PRES);return out.slice(0,3)};
+})();
+
+const SCENE={
+daily:{who:"Linda, đồng nghiệp ở văn phòng công trường",vi:"Nói chuyện hằng ngày: chào hỏi, nhờ giúp, gọi điện, đi ăn trưa, hẹn gặp.",en:"You are Linda, a friendly colleague in the site office. Chat about everyday things: greetings, asking for help, phone calls, lunch, breaks, plans. Use short, common everyday phrases."},
+time:{who:"Anh Ben, quản lý công trường",vi:"Sắp xếp ca làm việc, giờ đổ bê tông, làm thêm giờ và ngày nghỉ.",en:"You are Ben, the contractor's site manager, planning shifts, pour times, overtime and holidays with the site engineer. Talk a lot about times, dates and durations."},
+phr:{who:"Sam, đồng nghiệp người nước ngoài",vi:"Trao đổi nhanh qua bộ đàm và tại hiện trường bằng các câu ngắn.",en:"You are Sam, a foreign colleague on site, talking quickly by radio and face to face. Use many short everyday phrases (Copy that, Hold on a second, Go ahead, What do you mean?)."},
+pile:{who:"Mr. Tom, kỹ sư tư vấn giám sát",vi:"Ca đêm ở công trường. Tư vấn giám sát đến kiểm tra cọc khoan nhồi bạn đang thi công.",en:"It is a night shift. You are Tom, the consultant's inspector, checking a bored pile that the contractor's site engineer is constructing."},
+dwall:{who:"Anh Mike, đốc công đội tường vây",vi:"Tại panel đang đào. Đốc công nhà thầu phụ trao đổi với bạn về tiến độ và vấn đề của panel.",en:"You are Mike, the subcontractor's diaphragm wall foreman, talking with the main contractor's site engineer at a panel being excavated."},
+exc:{who:"Mr. David, giám đốc dự án",vi:"Giám đốc dự án đi kiểm tra hố đào tầng hầm cùng bạn.",en:"You are David, the project manager, walking around the basement excavation with the site engineer and asking about the work."},
+conc:{who:"Ms. Anna, kỹ sư QA/QC của tư vấn",vi:"Đang chuẩn bị đổ bê tông. Kỹ sư chất lượng hỏi bạn về bê tông và cốt thép.",en:"You are Anna, the consultant's QA/QC engineer, at a concrete pour, asking the site engineer about concrete and rebar."},
+safe:{who:"Mr. James, cán bộ an toàn (HSE)",vi:"Buổi đi kiểm tra an toàn công trường. Cán bộ HSE hỏi bạn về các biện pháp an toàn.",en:"You are James, the HSE officer, doing a safety walk on site with the site engineer."},
+meet:{who:"Mr. Peter, đại diện chủ đầu tư",vi:"Họp tiến độ hằng tuần. Đại diện chủ đầu tư hỏi bạn về tiến độ, hồ sơ và vấn đề tồn tại.",en:"You are Peter, the client's representative, in the weekly progress meeting, asking the contractor's site engineer about progress, documents and issues."}};
+// ---------- Level 1: short everyday phrases ----------
+const DAILY={k:"daily",n:"Câu ngắn hằng ngày",w:[
+["Good morning.","/ɡʊd ˈmɔːnɪŋ/","Chào buổi sáng.","Good morning, everyone.","Chào buổi sáng mọi người.","Good morning, how are you today?","Chào buổi sáng, hôm nay anh khỏe không?","talk"],
+["How are you?","/haʊ ɑː juː/","Anh có khỏe không?","Hi Tom, how are you?","Chào Tom, anh khỏe không?","How are you? Did you sleep well?","Anh khỏe không? Tối qua ngủ ngon chứ?","people"],
+["I'm fine, thanks.","/aɪm faɪn θæŋks/","Tôi khỏe, cảm ơn.","I'm fine, thanks. And you?","Tôi khỏe, cảm ơn. Còn anh?","I'm fine, thanks, just a bit tired.","Tôi khỏe, cảm ơn, chỉ hơi mệt.","people"],
+["Nice to meet you.","/naɪs tə miːt juː/","Rất vui được gặp anh.","I'm Nam, the site engineer. Nice to meet you.","Tôi là Nam, kỹ sư công trường. Rất vui được gặp anh.","Nice to meet you too.","Tôi cũng rất vui được gặp anh.","people"],
+["See you tomorrow.","/siː juː təˈmɒrəʊ/","Hẹn gặp ngày mai.","Good night, see you tomorrow.","Chúc ngủ ngon, mai gặp nhé.","See you tomorrow at the site office.","Mai gặp ở văn phòng công trường.","cal"],
+["Have a nice weekend.","/hæv ə naɪs ˌwiːkˈend/","Cuối tuần vui vẻ.","Thanks, have a nice weekend.","Cảm ơn, cuối tuần vui vẻ nhé.","Have a nice weekend, see you on Monday.","Cuối tuần vui vẻ, thứ Hai gặp lại.","cal"],
+["Excuse me.","/ɪkˈskjuːz miː/","Xin lỗi (cho tôi hỏi, cho tôi qua).","Excuse me, where is the site office?","Xin lỗi, văn phòng công trường ở đâu?","Excuse me, can I pass?","Xin lỗi, cho tôi đi qua được không?","issue"],
+["Can you help me?","/kæn juː help miː/","Anh giúp tôi được không?","Can you help me with this report?","Anh giúp tôi bản báo cáo này được không?","Can you help me carry the box?","Anh giúp tôi khiêng cái thùng được không?","people"],
+["Of course.","/əv kɔːs/","Tất nhiên rồi.","Can I borrow your pen? Of course.","Cho tôi mượn bút nhé? Tất nhiên rồi.","Of course, I will send it now.","Tất nhiên, tôi gửi ngay.","stamp"],
+["Just a moment.","/dʒʌst ə ˈməʊmənt/","Đợi một lát.","Just a moment, I'll check.","Đợi một lát, tôi kiểm tra.","Just a moment, please.","Vui lòng đợi một lát.","clock"],
+["I don't understand.","/aɪ dəʊnt ˌʌndəˈstænd/","Tôi không hiểu.","Sorry, I don't understand.","Xin lỗi, tôi không hiểu.","I don't understand this detail.","Tôi không hiểu chi tiết này.","issue"],
+["How do you say this in English?","/haʊ duː juː seɪ ðɪs ɪn ˈɪŋɡlɪʃ/","Cái này tiếng Anh nói thế nào?","How do you say this in English? Formwork?","Cái này tiếng Anh nói sao? Formwork à?","Sorry, how do you say this in English?","Xin lỗi, cái này tiếng Anh nói thế nào?","talk"],
+["Can you write it down?","/kæn juː raɪt ɪt daʊn/","Anh viết ra giúp tôi được không?","Can you write it down? I'll check later.","Anh viết ra giúp tôi nhé? Tôi sẽ kiểm tra sau.","The number is long, can you write it down?","Số dài quá, anh viết ra giúp tôi được không?","doc"],
+["It's my fault.","/ɪts maɪ fɔːlt/","Lỗi của tôi.","Sorry, it's my fault.","Xin lỗi, lỗi của tôi.","It's my fault, I sent the wrong drawing.","Lỗi của tôi, tôi gửi nhầm bản vẽ.","ncr"],
+["Don't worry.","/dəʊnt ˈwʌri/","Đừng lo.","Don't worry, we can fix it.","Đừng lo, chúng ta sửa được.","Don't worry about the delay.","Đừng lo về chuyện chậm trễ.","stamp"],
+["Good job!","/ɡʊd dʒɒb/","Làm tốt lắm!","Good job, the pour went well.","Làm tốt lắm, đợt đổ diễn ra suôn sẻ.","Good job, team!","Cả đội làm tốt lắm!","stamp"],
+["Well done.","/wel dʌn/","Giỏi lắm.","Well done, you finished early.","Giỏi lắm, anh xong sớm.","Well done on the inspection.","Buổi nghiệm thu làm tốt lắm.","stamp"],
+["That's a good idea.","/ðæts ə ɡʊd aɪˈdɪə/","Ý hay đấy.","Add a second pump? That's a good idea.","Thêm một máy bơm nữa à? Ý hay đấy.","That's a good idea, let's try it.","Ý hay đấy, thử xem.","meet"],
+["Are you sure?","/ɑː juː ʃʊə/","Anh chắc chứ?","Thirty metres? Are you sure?","Ba mươi mét à? Anh chắc chứ?","Are you sure the concrete is ready?","Anh chắc bê tông đã sẵn sàng chưa?","issue"],
+["What's the matter?","/wɒts ðə ˈmætə/","Có chuyện gì vậy?","You look worried. What's the matter?","Trông anh lo lắng. Có chuyện gì vậy?","What's the matter with the pump?","Máy bơm bị sao vậy?","issue"],
+["Is everything OK?","/ɪz ˈevriθɪŋ ˌəʊˈkeɪ/","Mọi thứ ổn chứ?","Is everything OK on site today?","Hôm nay ở công trường mọi thứ ổn chứ?","I heard a noise. Is everything OK?","Tôi nghe tiếng động. Mọi thứ ổn chứ?","warn"],
+["I'm busy right now.","/aɪm ˈbɪzi raɪt naʊ/","Giờ tôi đang bận.","I'm busy right now, can I call you back?","Giờ tôi đang bận, tôi gọi lại sau nhé?","Sorry, I'm busy right now.","Xin lỗi, giờ tôi đang bận.","clock"],
+["Can I call you back?","/kæn aɪ kɔːl juː bæk/","Tôi gọi lại cho anh nhé?","I'm in a meeting. Can I call you back?","Tôi đang họp. Tôi gọi lại cho anh nhé?","Can I call you back in ten minutes?","Mười phút nữa tôi gọi lại được không?","talk"],
+["Who's calling?","/huːz ˈkɔːlɪŋ/","Ai gọi vậy ạ? (nghe điện thoại)","Hello, who's calling, please?","Alô, xin hỏi ai gọi vậy ạ?","Sorry, who's calling?","Xin lỗi, ai đang gọi vậy?","talk"],
+["I'll send you an email.","/aɪl send juː ən ˈiːmeɪl/","Tôi sẽ gửi email cho anh.","I'll send you an email with the photos.","Tôi sẽ gửi email kèm ảnh cho anh.","I'll send you an email after lunch.","Sau bữa trưa tôi sẽ gửi email cho anh.","doc"],
+["Let's have lunch.","/lets hæv lʌntʃ/","Đi ăn trưa thôi.","It's twelve. Let's have lunch.","Mười hai giờ rồi. Đi ăn trưa thôi.","Let's have lunch together after the meeting.","Họp xong mình cùng đi ăn trưa nhé.","clock"],
+["Let's take a break.","/lets teɪk ə breɪk/","Nghỉ giải lao chút đi.","It's too hot. Let's take a break.","Nóng quá. Nghỉ chút đi.","Let's take a break for ten minutes.","Nghỉ mười phút nhé.","clock"],
+["I'm tired.","/aɪm ˈtaɪəd/","Tôi mệt.","I'm tired after the night shift.","Tôi mệt sau ca đêm.","I'm tired, I need some coffee.","Tôi mệt, tôi cần chút cà phê.","clock"],
+["Where is the toilet?","/weər ɪz ðə ˈtɔɪlət/","Nhà vệ sinh ở đâu?","Excuse me, where is the toilet?","Xin lỗi, nhà vệ sinh ở đâu?","Where is the toilet on this floor?","Nhà vệ sinh tầng này ở đâu?","exit"],
+["How much is it?","/haʊ mʌtʃ ɪz ɪt/","Bao nhiêu tiền?","This drill bit, how much is it?","Mũi khoan này bao nhiêu tiền?","How much is it for one truck?","Một xe giá bao nhiêu?","bars"],
+["It doesn't matter.","/ɪt ˈdʌznt ˈmætə/","Không sao đâu.","You are late? It doesn't matter.","Anh đến muộn à? Không sao đâu.","It doesn't matter, we can do it tomorrow.","Không sao, mai làm cũng được.","stamp"],
+["It depends.","/ɪt dɪˈpendz/","Còn tùy.","How long will it take? It depends on the soil.","Mất bao lâu? Còn tùy vào đất.","It depends on the weather.","Còn tùy thời tiết.","issue"],
+["Me too.","/miː tuː/","Tôi cũng vậy.","I'm hungry. Me too.","Tôi đói rồi. Tôi cũng vậy.","I think it's too deep. Me too.","Tôi nghĩ sâu quá. Tôi cũng nghĩ vậy.","people"],
+["You're welcome.","/jɔː ˈwelkəm/","Không có gì.","Thanks for the help. You're welcome.","Cảm ơn anh đã giúp. Không có gì.","You're welcome, call me anytime.","Không có gì, cần thì cứ gọi tôi.","people"],
+["Take care.","/teɪk keə/","Bảo trọng nhé.","Drive safely, take care.","Lái xe an toàn, bảo trọng nhé.","Take care, see you next week.","Bảo trọng, tuần sau gặp.","people"],
+["Good luck!","/ɡʊd lʌk/","Chúc may mắn!","Good luck with the load test.","Chúc thí nghiệm nén tĩnh suôn sẻ.","Good luck in your meeting.","Chúc anh họp suôn sẻ.","stamp"],
+["I'll be there in ten minutes.","/aɪl biː ðeər ɪn ten ˈmɪnɪts/","Mười phút nữa tôi tới.","Wait for me, I'll be there in ten minutes.","Đợi tôi nhé, mười phút nữa tôi tới.","I'm on the bus. I'll be there in ten minutes.","Tôi đang trên xe buýt. Mười phút nữa tôi tới.","exit"],
+["What time is it?","/wɒt taɪm ɪz ɪt/","Mấy giờ rồi?","What time is it now?","Bây giờ mấy giờ rồi?","Sorry, what time is it?","Xin lỗi, mấy giờ rồi?","clock"],
+["Could you do me a favour?","/kʊd juː duː miː ə ˈfeɪvə/","Anh giúp tôi một việc được không?","Could you do me a favour and print this?","Anh in giúp tôi cái này được không?","Could you do me a favour? Check panel five for me.","Anh giúp tôi một việc nhé? Kiểm tra panel năm giúp tôi.","people"],
+["I'm looking forward to it.","/aɪm ˈlʊkɪŋ ˈfɔːwəd tuː ɪt/","Tôi rất mong chờ.","The site visit? I'm looking forward to it.","Buổi thăm công trường à? Tôi rất mong chờ.","I'm looking forward to working with you.","Tôi rất mong được làm việc với anh.","meet"]]};
+DAILY.w=DAILY.w.map(a=>{EX[a[0]]=[a[4],a[5],a[6]];PIC[a[0]]=a[7];return a.slice(0,4)});T.push(DAILY);
+
+T.forEach(t=>t.lv=1);const TT=T.concat(T2);const LVS=[...new Set(TT.map(t=>t.lv))].sort((a,b)=>a-b);
+const W=[];TT.forEach(t=>t.w.forEach(a=>{const e=EX[a[0]]||["","",""];W.push({id:t.k+":"+a[0],t:t.k,tn:t.n,lv:t.lv,en:a[0],ipa:a[1],vi:a[2],xs:[{en:a[3],vi:e[0]},{en:e[1],vi:e[2]}].filter(x=>x.en)})}));
+// lessons: split each topic into chunks of about 7 words
+const L=[];TT.forEach(t=>{const ws=W.filter(w=>w.t===t.k&&w.lv===t.lv),n=Math.ceil(ws.length/7),sz=Math.ceil(ws.length/n);for(let i=0;i<n;i++)L.push({id:(t.lv>1?t.lv:"")+t.k+"-"+(i+1),t:t.k,tn:t.n,lv:t.lv,no:i+1,w:ws.slice(i*sz,(i+1)*sz)})});
+LVS.forEach(v=>L.filter(l=>l.lv===v).forEach((l,i)=>l.gno=i+1));
+const topicsOf=v=>TT.filter(t=>t.lv===v);
+const $=s=>document.getElementById(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MIC='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg>';
+const SPK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>';
+
+// ---------- state ----------
+const KEY="siteEnglish.v1";
+let S={weak:{},tests:[],tscope:"les",lv:1,learned:{},best:{},talk:{},topic:"pile",les:"pile-1",idx:0,view:"card",mode:"word"};
+try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o)S=Object.assign(S,o)}catch(e){}
+if(!S.talk)S.talk={};if(!S.weak)S.weak={};if(!S.tests)S.tests=[];
+if(!LVS.includes(S.lv))S.lv=LVS[0];
+if(!topicsOf(S.lv).some(t=>t.k===S.topic))S.topic="pile";
+if(!L.some(l=>l.id===S.les&&l.t===S.topic&&l.lv===S.lv))S.les=L.find(l=>l.t===S.topic&&l.lv===S.lv).id;
+let dbDoc=null,dbReady=false,saving=false,dirty=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(dbReady){dirty=true;flush()}}
+async function flush(){if(saving||!dirty||!dbDoc)return;saving=true;dirty=false;try{await dbDoc.set({learned:S.learned,best:S.best,talk:S.talk,weak:S.weak,tests:S.tests,at:Date.now()})}catch(e){}saving=false;if(dirty)setTimeout(flush,800)}
+const les=()=>L.find(l=>l.id===S.les)||L[0];
+const list=()=>les().w;
+function cur(){const l=list();if(S.idx>=l.length)S.idx=0;return l[S.idx]}
+const lesDone=l=>l.w.every(w=>S.learned[w.id])&&!!S.talk[l.id];
+
+// ---------- speech out ----------
+let tts=null;
+function nativeSpeak(text,rate){return new Promise(res=>{if(!("speechSynthesis" in window))return res();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const vs=speechSynthesis.getVoices();const v=vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));u.lang=v?v.lang:"en-GB";if(v)u.voice=v;u.rate=rate;u.onend=u.onerror=()=>res();speechSynthesis.speak(u)})}
+function speak(text,slow){if(tts){return tts.speak(text,{language:"en",rate:slow?0.7:0.95}).catch(e=>{if(e&&e.code==="not_granted")tts=null;if(e&&e.code==="busy")return;return nativeSpeak(text,slow?0.6:0.9)})}return nativeSpeak(text,slow?0.6:0.9)}
+
+// ---------- speech in (shared by word practice and conversation) ----------
+let dict=null,rec=null,M=null; // M = active mic session {btn,label,onText,onDone,buf,part}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const inArt=!!(window.claude&&window.claude.use);
+const UA=navigator.userAgent||"";
+const inApp=/FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|MicroMessenger|TikTok|Telegram|; wv\)/i.test(UA);
+const isIOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let dictChecked=!inArt;
+const canMic=()=>!!(dict||(!inArt&&SR&&!inApp));
+const APP_LINK="https://claude.ai/artifact/9YnF16A6sAoHHoGnDRp6s9";
+function micWhy(){
+  if(inApp)return "Bạn đang mở app trong trình duyệt của một ứng dụng khác (Zalo, Facebook, Messenger…). Trình duyệt này chặn micro nên phần luyện nói không chạy. Hãy sao chép link rồi mở bằng "+(isIOS?"Safari hoặc Chrome":"Chrome")+", hoặc bấm nút ⋯ ở góc màn hình và chọn \"Mở bằng trình duyệt\".";
+  if(inArt&&isIOS)return "Trên iPhone/iPad, link Claude hiện chưa cho dùng micro để chấm điểm. Bạn vẫn học, nghe và làm bài được. Để luyện nói có chấm điểm, hãy mở link trên máy tính (Chrome/Edge hoặc app Claude) hoặc điện thoại Android (Chrome). Trên iPhone bạn có thể dùng nút \"Ghi âm để tự nghe\".";
+  if(inArt)return "Trình duyệt hoặc cửa sổ này không cho dùng micro. Hãy mở link bằng Chrome hoặc Edge, hoặc trong cửa sổ chính của app Claude trên máy tính.";
+  if(isIOS)return "Trên iPhone/iPad, phần chấm điểm nói chỉ chạy khi mở bằng Safari. Chrome và các trình duyệt khác trên iPhone chưa có nhận giọng nói. Hãy sao chép link rồi mở bằng Safari, và bật Cài đặt → Siri (hoặc Bàn phím) → Đọc chính tả. Ở đây bạn vẫn có thể ghi âm để tự nghe lại.";
+  return "Trình duyệt này không có nhận giọng nói. Hãy mở bằng Chrome hoặc Edge (máy tính, Android) hoặc Safari (iPhone).";
+}
+function micBan(){const b=$("micBan");if(!b)return;const show=dictChecked&&!canMic();b.hidden=!show;if(show)$("micWhy").textContent=micWhy();
+  for(const id of["bMic","pMic"])if($(id))$(id).hidden=show;for(const id of["sRec","pRec"])if($(id))$(id).innerHTML=show?recBox():""}
+const canRec=()=>!inArt&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+let REC=null;
+async function toggleRec(btn){
+  if(REC){REC.r.stop();return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const r=new MediaRecorder(st),ch=[];REC={r,btn};
+    btn.classList.add("rec");btn.querySelector("span").textContent="Đang ghi… bấm để dừng";
+    r.ondataavailable=e=>ch.push(e.data);
+    r.onstop=()=>{st.getTracks().forEach(t=>t.stop());REC=null;btn.classList.remove("rec");btn.querySelector("span").textContent="Ghi âm để tự nghe";
+      const url=URL.createObjectURL(new Blob(ch,{type:r.mimeType||"audio/mp4"}));const out=btn.closest("[data-recbox]").querySelector(".recout");
+      if(out)out.innerHTML='<audio controls src="'+url+'" style="max-width:260px;height:40px"></audio><span class="note" style="margin:0">Nghe mẫu rồi nghe lại bản của bạn để so.</span>'};
+    r.start()}catch(e){const out=btn.closest("[data-recbox]").querySelector(".recout");if(out)out.textContent="Không mở được micro để ghi âm. Kiểm tra quyền micro của trình duyệt."}
+}
+function recBox(){if(canRec())return '<span data-recbox class="row" style="gap:8px"><button class="btn yel" data-mrec>'+MIC+'<span>Ghi âm để tự nghe</span></button><span class="recout row" style="gap:8px"></span></span>';return '<span data-recbox class="row" style="gap:8px"><label class="btn yel" style="cursor:pointer">'+MIC+'<span>Ghi âm để tự nghe</span><input type="file" accept="audio/*" capture="user" data-rec hidden></label><span class="recout row" style="gap:8px"></span></span>'}
+function micUI(btn,on,idle){btn.classList.toggle("rec",on);btn.classList.toggle("yel",!on);btn.querySelector("span").textContent=on?"Đang nghe… bấm để dừng":idle}
+function micStart(btn,idle,onText,onDone,onErr){
+  if(M){micStop();return}
+  if(!canMic()){onErr(micWhy());micBan();return}
+  M={btn,idle,onText,onDone,buf:"",part:""};
+  if(dict){micUI(btn,true);dict.start().catch(e=>{const m=M;M=null;micUI(btn,false,idle);onErr(e&&e.code==="not_granted"?"Mic đã bị từ chối. Bật lại quyền mic để luyện nói.":"Chưa bật được mic, thử bấm lại.")});return}
+  if(SR){try{rec=new SR();rec.lang="en-US";rec.interimResults=true;
+    rec.onresult=e=>{if(!M)return;let f="",p="";for(const r of e.results){if(r.isFinal)f+=r[0].transcript+" ";else p+=r[0].transcript}M.buf=f;M.part=p;M.onText((f+p).trim())};
+    rec.onerror=e=>onErr("Lỗi mic: "+e.error+". Mở bằng Chrome/Edge và cho phép mic.");
+    rec.onend=()=>micEnd();rec.start();micUI(btn,true)}catch(e){M=null;onErr("Không mở được mic.")}return}
+  M=null;onErr("Trình duyệt này không nhận giọng nói. Hãy dùng Chrome hoặc Edge.");
+}
+function micEnd(){if(!M)return;const m=M;M=null;micUI(m.btn,false,m.idle);m.onDone((m.buf+" "+m.part).trim())}
+async function micStop(){if(!M)return;if(dict){try{await dict.stop()}catch(e){}micEnd()}else if(rec)rec.stop()}
+
+// ---------- word practice ----------
+function mi(){return S.mode==="ex"?0:S.mode==="ex2"?1:-1}
+function bkey(w){return w.id+(S.mode==="ex"?"#ex":S.mode==="ex2"?"#ex2":"")}
+function target(){const w=cur(),i=mi();return i<0||!w.xs[i]?w.en:w.xs[i].en}
+function norm(s){return String(s).toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9\s-]/g," ").replace(/-/g," ").replace(/\s+/g," ").trim()}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function grade(heard){
+  const t=norm(target()),h=norm(heard);
+  if(!h){$("sNote").textContent="Chưa nghe thấy gì. Bấm mic và đọc to, rõ hơn một chút.";return}
+  const sc=h.includes(t)?100:Math.max(0,Math.round(100*(1-lev(t,h)/Math.max(t.length,h.length))));
+  $("sHeard").innerHTML="Bạn nói: <b>"+esc(heard)+"</b>"+(mi()>=0?alignHTML(align(target(),heard)):"");
+  $("sScore").textContent=sc+"%";$("sScore").style.color=sc>=85?"var(--ok)":sc>=60?"var(--ink)":"var(--bad)";
+  $("sNote").textContent=sc>=85?"Rất tốt! Máy hiểu đúng ý bạn.":sc>=60?"Gần đúng. Nghe chậm lại rồi đọc thêm lần nữa.":"Chưa khớp. Bấm Nghe chậm, chú ý trọng âm rồi đọc lại.";
+  const key=bkey(cur());if(!(S.best[key]>=sc)){S.best[key]=sc;save()}showBest();renderList();
+}
+function showBest(){const b=S.best[bkey(cur())];$("sBest").textContent=b!=null?"Cao nhất: "+b+"%":""}
+
+// word alignment: what was said vs the model sentence
+function align(target,heard){
+  const t=target.split(/\s+/).filter(w=>norm(w)),tn=t.map(norm),h=norm(heard).split(" ").filter(Boolean);
+  const n=t.length,m=h.length,D=[];for(let i=0;i<=n;i++){D.push([]);for(let j=0;j<=m;j++)D[i][j]=i&&j?0:i+j}
+  const sim=(a,b)=>a===b||a.replace(/s$/,"")===b.replace(/s$/,"");
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(sim(tn[i-1],h[j-1])?0:1));
+  const ops=[];let i=n,j=m;
+  while(i||j){if(i&&j&&D[i][j]===D[i-1][j-1]+(sim(tn[i-1],h[j-1])?0:1)){ops.push(sim(tn[i-1],h[j-1])?{k:"y",t:t[i-1]}:{k:"s",t:t[i-1],h:h[j-1]});i--;j--}else if(i&&D[i][j]===D[i-1][j]+1){ops.push({k:"d",t:t[i-1]});i--}else{ops.push({k:"x",h:h[j-1]});j--}}
+  ops.reverse();const ok=ops.filter(o=>o.k==="y").length,ex=ops.filter(o=>o.k==="x").length;
+  return{ops,score:n?Math.max(0,Math.min(100,Math.round(100*(ok-0.5*ex)/n))):0};
+}
+function alignHTML(a){
+  const chips=a.ops.map(o=>o.k==="y"?'<span class="y">'+esc(o.t)+"</span>":o.k==="s"?'<span class="s" title="bạn nói: '+esc(o.h)+'">'+esc(o.t)+"</span>":o.k==="d"?'<span class="d">'+esc(o.t)+"</span>":'<span class="x">'+esc(o.h)+"</span>").join("");
+  const errs=[];
+  for(const o of a.ops){const w=o.t&&W.find(x=>norm(x.en)===norm(o.t));const ipa=w?" "+esc(w.ipa):"";const cl=o.t?o.t.replace(/[^A-Za-z0-9'-]/g,""):"";
+    if(o.k==="s")errs.push("<li>Từ <b>"+esc(cl)+"</b>"+ipa+' máy nghe thành "<b>'+esc(o.h)+'</b>". Chú ý phát âm từ này. <button class="mini" data-sp="'+esc(cl)+'">Nghe từ</button></li>');
+    else if(o.k==="d")errs.push("<li>Thiếu từ <b>"+esc(cl)+"</b>"+ipa+'. <button class="mini" data-sp="'+esc(cl)+'">Nghe từ</button></li>');
+    else errs.push('<li>Thừa từ "<b>'+esc(o.h)+'</b>".</li>')}
+  return '<div class="al">'+chips+"</div>"+(errs.length?'<ul class="errs">'+errs.slice(0,6).join("")+"</ul>":'<p style="margin:0;color:var(--ok);font-weight:600">Đọc đúng hết các từ!</p>');
+}
+// sentence-by-sentence speaking
+let P={i:0};
+const sents=()=>list().flatMap(w=>w.xs.map((x,k)=>({w,k,en:x.en,vi:x.vi,key:w.id+(k?"#ex2":"#ex")})));
+const passTxt=a=>"Đạt từ 85%: "+a.filter(x=>S.best[x.key]>=85).length+"/"+a.length+" câu";
+function renderSpeak(){
+  const a=sents();if(P.i>=a.length)P.i=0;const s=a[P.i];
+  $("pPos").textContent="Bài "+les().gno+" · Câu "+(P.i+1)+"/"+a.length+" · từ: "+s.w.en;$("pStat").textContent=passTxt(a);
+  $("pSent").textContent=s.en;$("pGr").innerHTML='<button class="mini" data-gr>Ngữ pháp của câu này</button>'+grBox(s.en);$("pPic").innerHTML=pic(s.w);$("pVi").textContent=s.vi;$("pScore").textContent="";
+  $("pRes").innerHTML='<p class="note" style="margin:0">'+(canMic()?"Nghe mẫu, rồi bấm mic và đọc cả câu. App so từng từ với câu mẫu và chỉ ra chỗ sai.":"Mic cần Chrome hoặc Edge.")+(S.best[s.key]!=null?" Điểm cao nhất câu này: "+S.best[s.key]+"%.":"")+"</p>";
+}
+function gradeSent(heard){
+  const s=sents()[P.i];
+  if(!heard.trim()){$("pRes").innerHTML='<p class="note" style="margin:0">Chưa nghe thấy gì. Đọc to và rõ hơn một chút.</p>';return}
+  const a=align(s.en,heard);
+  $("pScore").textContent=a.score+"%";$("pScore").style.color=a.score>=85?"var(--ok)":a.score>=60?"var(--ink)":"var(--bad)";
+  $("pRes").innerHTML='<p style="margin:0 0 4px">Bạn nói: <b>'+esc(heard)+"</b></p>"+alignHTML(a)+'<p class="note">'+(a.score>=85?"Tốt lắm! Bấm Câu sau để tiếp.":"Ô đỏ: máy nghe sai. Ô viền đứt: bạn bỏ sót. Chữ gạch ngang: bạn nói thừa. Nghe chậm rồi đọc lại.")+"</p>";
+  if(!(S.best[s.key]>=a.score)){S.best[s.key]=a.score;save()}
+  $("pStat").textContent=passTxt(sents());
+}
+
+// grammar box
+function grBox(en){return '<div class="gr" hidden>'+GR(en).map(g=>"<p><b>"+esc(g[0])+":</b> "+esc(g[1])+"</p>").join("")+(sample?'<button class="mini" data-ai="'+esc(en)+'">Hỏi AI giải thích kỹ câu này</button><div class="ai"></div>':"")+"</div>"}
+function grClick(e){
+  const g=e.target.closest("[data-gr]");
+  if(g){const box=g.closest("li,div[id]").querySelector(".gr");if(box)box.hidden=!box.hidden;return true}
+  const a=e.target.closest("[data-ai]");
+  if(a&&sample){const out=a.nextElementSibling;a.disabled=true;out.textContent="AI đang giải thích…";
+    sample("Explain in Vietnamese, for a Vietnamese construction engineer learning English, the grammar of this English sentence: \""+a.dataset.ai+"\". Cover: the tense or sentence pattern and why it is used here, the structure (subject, verb, object...), any phrasal verb, preposition or collocation worth remembering, and one more example sentence from a construction site with its Vietnamese translation. Be concise: at most 120 words, plain text, no markdown symbols.",{modelTier:"quick"})
+    .then(r=>{out.textContent=String(r.text||"").trim()}).catch(er=>{out.textContent=er&&er.code==="rate_limited"?"AI đang bận, thử lại sau.":"Chưa hỏi được AI.";a.disabled=false});return true}
+  return false}
+// model dialogue (level 2)
+let D={on:-1,stop:false};
+function renderDlg(){
+  const d=DLG[les().t];if(!d)return;const vi=$("dVi").checked;
+  $("dWho").textContent="Bạn nói chuyện với: "+(SCENE[les().t]||{}).who;$("dTitle").textContent=d.t;
+  const mine=d.l.map((x,i)=>i).filter(i=>d.l[i][0]===1);$("dStat").textContent="Đạt từ 85%: "+mine.filter(i=>S.best["dlg:"+les().t+":"+i]>=85).length+"/"+mine.length+" câu của bạn";
+  $("dList").innerHTML=d.l.map((x,i)=>{const me=x[0]===1,b=S.best["dlg:"+les().t+":"+i];return '<li class="'+(me?"me":"")+(D.on===i?" now":"")+'" data-i="'+i+'"><button class="play" data-dp="'+i+'" aria-label="Nghe">'+SPK+'</button><div><div class="sp">'+(me?"Bạn (kỹ sư)":esc(d.a))+(b!=null?" · "+b+"%":"")+'</div><div class="en" style="font-weight:500">'+esc(x[1])+"</div>"+(vi?'<div class="tv">'+esc(x[2])+"</div>":"")+'</div><div class="tools">'+(me?(canMic()?'<button class="mini" data-dm="'+i+'"><span>Đọc</span></button>':canRec()?'<span data-recbox class="row" style="gap:6px"><button class="mini" data-mrec><span>Ghi âm để tự nghe</span></button><span class="recout"></span></span>':'<label class="mini" style="cursor:pointer;display:inline-flex;align-items:center" data-recbox>Ghi âm tự nghe<input type="file" accept="audio/*" capture="user" data-rec hidden><span class="recout"></span></label>'):"")+'<button class="mini" data-gr>Ngữ pháp</button></div><div class="res" id="dr'+i+'"></div>'+grBox(x[1])+"</li>"}).join("");
+}
+async function playAll(){
+  const d=DLG[les().t];D.stop=false;
+  if(tts){try{D.on=-1;renderDlg();await tts.speak(d.l.map((x,i)=>({text:x[1],voice:x[0]?"airy":"rounded",language:"en",id:String(i)})));}catch(e){}return}
+  for(let i=0;i<d.l.length&&!D.stop;i++){D.on=i;renderDlg();await nativeSpeak(d.l[i][1],0.9)}D.on=-1;renderDlg();
+}
+
+// ---------- level check test ----------
+let TQ={on:false,qs:[],i:0,res:[],answered:false};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function testPool(sc){const l=les();const ws=sc==="les"?l.w:sc==="topic"?W.filter(w=>w.lv===l.lv&&w.t===l.t):W.filter(w=>w.lv===l.lv);return ws.filter(w=>S.learned[w.id])}
+function scopeName(sc){const l=les();return sc==="les"?"Bài "+l.gno:sc==="topic"?"Chủ đề "+l.tn:"Cả Level "+l.lv}
+function blankOf(w){const x=w.xs[0];if(!x)return null;const re=new RegExp(w.en.replace(/[.?!]+$/,"").replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\w*","i");return re.test(x.en)&&norm(x.en)!==norm(w.en)?x.en.replace(re,"_____"):null}
+function distract(w,key){const same=shuffle(W.filter(x=>x.id!==w.id&&x.lv===w.lv&&x.t===w.t&&x[key]!==w[key]));const more=shuffle(W.filter(x=>x.id!==w.id&&x[key]!==w[key]&&!same.includes(x)));const out=[];for(const x of same.concat(more)){if(!out.some(o=>o[key]===x[key]))out.push(x);if(out.length===3)break}return shuffle([w].concat(out))}
+function buildTest(sc){
+  const pool=shuffle(testPool(sc));if(!pool.length)return null;
+  const types=["listen","vi2en","blank","sayWord","saySent"];const order=shuffle(types.concat(types));const qs=[];
+  for(let i=0;i<10;i++){const w=pool[i%pool.length];let t=order[i];
+    if(t==="blank"&&!blankOf(w))t="vi2en";
+    if((t==="sayWord"||t==="saySent")&&!canMic())t=t==="sayWord"?"typeWord":"listen";
+    if(t==="saySent"&&!w.xs[0])t="sayWord";
+    qs.push({w,t,opts:t==="listen"?distract(w,"vi"):t==="vi2en"||t==="blank"?distract(w,"en"):null})}
+  // keep types varied: no more than 3 of one type in a row
+  return qs;
+}
+const TL={listen:"Nghe chọn nghĩa",vi2en:"Nhìn nghĩa chọn từ",blank:"Điền từ vào câu",sayWord:"Nói từ tiếng Anh",saySent:"Đọc to câu",typeWord:"Gõ từ tiếng Anh"};
+function renderTest(){
+  const box=$("tBox");
+  if(!TQ.on){
+    const sc=S.tscope||"les",n=testPool(sc).length;
+    const hist=(S.tests||[]).slice(-6).reverse();
+    const weak=W.filter(w=>S.weak&&S.weak[w.id]&&w.lv===les().lv);
+    box.innerHTML='<h3>Kiểm tra trình độ</h3><p style="margin:0 0 10px">10 câu trộn nghe, chọn, điền và nói, chỉ lấy từ những từ bạn đã đánh dấu <b>Đã thuộc</b>. Câu nào sai, từ đó sẽ bị chuyển về <b style="color:var(--bad)">Chưa thuộc</b> cho đến khi bạn học lại và bấm Đã thuộc.</p>'+
+    '<div class="seg" id="tScope" role="group" aria-label="Phạm vi">'+["les","topic","lv"].map(k=>'<button data-sc="'+k+'" aria-pressed="'+(sc===k)+'">'+esc(scopeName(k))+"</button>").join("")+"</div>"+
+    '<p class="note">Phạm vi này có '+n+" từ đã thuộc."+(n&&n<10?" Một số từ sẽ được hỏi lại theo dạng khác.":"")+(canMic()?"":" Máy này không dùng được mic nên phần nói sẽ đổi sang gõ hoặc nghe.")+"</p>"+
+    '<div class="row" style="margin-top:8px"><button class="btn yel" id="tGo"'+(n?"":" disabled")+'>Bắt đầu 10 câu</button>'+(n?"":'<span class="note" style="margin:0">Chưa có từ nào đã thuộc ở phạm vi này. Học từ và bấm "Đã thuộc" trước, hoặc chọn phạm vi rộng hơn.</span>')+"</div>"+
+    (weak.length?'<div style="margin-top:18px"><h3>Đang chưa thuộc ('+weak.length+')</h3><div class="tw">'+weak.map(w=>'<span class="weakw" data-go="'+esc(w.id)+'" role="button" tabindex="0">'+esc(w.en)+"</span>").join("")+'</div><p class="note">Bấm vào từ để mở thẻ học lại.</p></div>':"")+
+    (hist.length?'<div style="margin-top:18px"><h3>Các lần kiểm tra gần đây</h3><table><tbody>'+hist.map(h=>"<tr><td>"+esc(new Date(h.at).toLocaleString("vi-VN",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+"</td><td>"+esc(h.scope)+'</td><td class="num"><b>'+h.score+"/"+h.n+"</b></td></tr>").join("")+"</tbody></table></div>":"");
+    return;
+  }
+  if(TQ.i>=TQ.qs.length){
+    const ok=TQ.res.filter(r=>r.ok).length,wrong=[...new Map(TQ.res.filter(r=>!r.ok).map(r=>[r.w.id,r.w])).values()];
+    box.innerHTML='<div class="qinfo"><span>'+esc(TQ.scope)+'</span><span>Xong</span></div><div class="score" style="font-size:72px;margin:10px 0;color:'+(ok>=8?"var(--ok)":ok>=5?"var(--ink)":"var(--bad)")+'">'+ok+"/"+TQ.qs.length+'</div><p style="margin:0 0 12px">'+(ok>=8?"Rất tốt! Bạn nắm chắc phần này.":ok>=5?"Khá. Ôn lại các từ sai bên dưới rồi làm lại nhé.":"Cần ôn thêm. Học lại các từ sai rồi kiểm tra lại.")+"</p>"+
+    (wrong.length?'<h3>Từ chưa thuộc ('+wrong.length+')</h3><p class="note" style="margin-top:0">Đã bỏ dấu Đã thuộc và gắn nhãn Chưa thuộc. Học lại rồi bấm "Đã thuộc ✓" trên thẻ từ.</p><ul class="errs" style="list-style:none;padding:0">'+wrong.map(w=>'<li class="row" style="gap:8px"><b>'+esc(w.en)+'</b><span class="ipa" style="font-size:15px">'+esc(w.ipa)+"</span><span>"+esc(w.vi)+'</span><button class="mini" data-sp="'+esc(w.en)+'">Nghe</button><button class="mini" data-go="'+esc(w.id)+'">Học lại</button></li>').join("")+"</ul>":'<p style="color:var(--ok);font-weight:600">Không sai câu nào.</p>')+
+    '<div class="row" style="margin-top:14px"><button class="btn yel" id="tAgain">Làm bài khác</button><button class="btn" id="tBack">Về màn hình kiểm tra</button></div>';
+    return;
+  }
+  const q=TQ.qs[TQ.i],w=q.w;TQ.answered=false;
+  let h='<div class="qinfo"><span>Câu '+(TQ.i+1)+"/"+TQ.qs.length+" · "+TL[q.t]+'</span><span>Đúng '+TQ.res.filter(r=>r.ok).length+"</span></div>";
+  h+='<div class="bar" style="background:var(--line);margin:8px 0 14px"><i style="width:'+(100*TQ.i/TQ.qs.length)+'%;background:var(--yel)"></i></div>';
+  if(q.t==="listen")h+='<div class="big">Nghe và chọn nghĩa đúng</div><div class="row"><button class="btn dark" data-sp="'+esc(w.en)+'">'+SPK+'Nghe</button><button class="btn" data-sps="'+esc(w.en)+'">Nghe chậm</button></div><div class="opts" id="tOpts">'+q.opts.map(o=>'<button class="opt" data-id="'+esc(o.id)+'">'+esc(o.vi)+"</button>").join("")+"</div>";
+  if(q.t==="vi2en")h+='<div class="row" style="flex-wrap:nowrap"><div class="pic md">'+pic(w)+'</div><div class="big">'+esc(w.vi)+'</div></div><p class="note">Chọn từ tiếng Anh đúng.</p><div class="opts" id="tOpts">'+q.opts.map(o=>'<button class="opt" data-id="'+esc(o.id)+'">'+esc(o.en)+"</button>").join("")+"</div>";
+  if(q.t==="blank")h+='<div class="big" style="font-size:clamp(24px,4.4vw,36px)">'+esc(blankOf(w))+'</div><div class="tv">'+esc(w.xs[0].vi)+'</div><div class="opts" id="tOpts">'+q.opts.map(o=>'<button class="opt" data-id="'+esc(o.id)+'">'+esc(o.en)+"</button>").join("")+"</div>";
+  if(q.t==="sayWord"||q.t==="typeWord")h+='<div class="row" style="flex-wrap:nowrap"><div class="pic md">'+pic(w)+'</div><div class="big">'+esc(w.vi)+'</div></div><p class="note">'+(q.t==="sayWord"?"Nói từ tiếng Anh có nghĩa này.":"Gõ từ tiếng Anh có nghĩa này.")+"</p>"+(q.t==="sayWord"?'<div class="row"><button class="btn yel" id="tMic">'+MIC+'<span>Bấm rồi nói</span></button><button class="mini" id="tSkip">Không nhớ</button></div>':'<div class="row"><input class="search" id="tIn" autocomplete="off" style="max-width:320px"><button class="btn dark" id="tCheck">Kiểm tra</button><button class="mini" id="tSkip">Không nhớ</button></div>');
+  if(q.t==="saySent")h+='<div class="big" style="font-size:clamp(24px,4.4vw,36px)">'+esc(w.xs[0].en)+'</div><div class="tv">'+esc(w.xs[0].vi)+'</div><p class="note">Đọc to cả câu (cần đúng từ 75%).</p><div class="row"><button class="btn yel" id="tMic">'+MIC+'<span>Bấm rồi đọc</span></button><button class="mini" id="tSkip">Bỏ qua</button></div>';
+  h+='<div id="tFb" class="say" hidden></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn dark" id="tNext" hidden>'+(TQ.i===TQ.qs.length-1?"Xem kết quả":"Câu tiếp →")+"</button></div>";
+  box.innerHTML=h;
+  if(q.t==="listen")speak(w.en);
+}
+function tAnswer(ok,detail){
+  if(TQ.answered)return;TQ.answered=true;const q=TQ.qs[TQ.i],w=q.w;TQ.res.push({w,ok});
+  const fb=$("tFb");fb.hidden=false;fb.style.borderLeftColor=ok?"var(--ok)":"var(--bad)";
+  fb.innerHTML=(ok?'<b style="color:var(--ok)">Đúng!</b> ':'<b style="color:var(--bad)">Chưa đúng.</b> ')+(detail||"")+'<p style="margin:6px 0 0"><b>'+esc(w.en)+"</b> "+esc(w.ipa)+" = "+esc(w.vi)+' <button class="mini" data-sp="'+esc(w.en)+'">Nghe</button></p>';
+  for(const b of document.querySelectorAll("#tBox .opt")){if(b.dataset.id===w.id)b.classList.add("y");b.disabled=true}
+  for(const id of["tMic","tSkip","tCheck"])if($(id))$(id).disabled=true;
+  $("tNext").hidden=false;$("tNext").focus();
+}
+function finishTest(){
+  const ok=TQ.res.filter(r=>r.ok).length;if(!S.weak)S.weak={};
+  for(const r of TQ.res)if(!r.ok){delete S.learned[r.w.id];S.weak[r.w.id]=true}
+  S.tests=(S.tests||[]).concat([{at:Date.now(),scope:TQ.scope,score:ok,n:TQ.qs.length}]).slice(-30);
+  save();renderTopics();renderCard();renderList();
+}
+function startTest(){const sc=S.tscope||"les";const qs=buildTest(sc);if(!qs)return;TQ={on:true,qs,i:0,res:[],answered:false,scope:scopeName(sc)};renderTest()}
+function goWord(id){const w=W.find(x=>x.id===id);if(!w)return;const l=L.find(l=>l.w.includes(w));S.lv=l.lv;S.topic=l.t;TQ.on=false;pickLesson(l.id);S.idx=l.w.indexOf(w);setView("card");renderCard();window.scrollTo({top:0})}
+
+// ---------- render ----------
+function renderTopics(){
+  for(const b of $("lvl").children)b.setAttribute("aria-pressed",+b.dataset.lv===S.lv);
+  const LW=W.filter(w=>w.lv===S.lv),LL=L.filter(l=>l.lv===S.lv);
+  $("topics").innerHTML=topicsOf(S.lv).map(t=>{const l=LW.filter(w=>w.t===t.k),d=l.filter(w=>S.learned[w.id]).length;return '<button class="chip" data-k="'+t.k+'" aria-pressed="'+(S.topic===t.k)+'">'+esc(t.n)+"<small>"+d+"/"+l.length+"</small></button>"}).join("");
+  const d=LW.filter(w=>S.learned[w.id]).length;$("mLearn").textContent=d;$("mTotal").textContent=LW.length;$("mLes").textContent=LL.filter(lesDone).length+"/"+LL.length;$("mBar").style.width=(100*d/LW.length)+"%";$("mLv").textContent="Level "+S.lv+": ";
+  $("lessons").innerHTML=LL.filter(l=>l.t===S.topic).map(l=>{const d=l.w.filter(w=>S.learned[w.id]).length;return '<button class="les'+(lesDone(l)?" done":"")+'" data-l="'+l.id+'" aria-pressed="'+(l.id===S.les)+'"><b>Bài '+l.gno+'</b><small>'+d+"/"+l.w.length+" từ"+(S.talk[l.id]?" · đã hội thoại":"")+(S.weak&&l.w.some(w=>S.weak[w.id])?' · <span style="color:var(--bad)">'+l.w.filter(w=>S.weak[w.id]).length+" chưa thuộc</span>":"")+"</small></button>"}).join("");
+  const l=les();$("lTitle").textContent="Level "+l.lv+" · Bài "+l.gno+" · "+l.tn+" "+l.no;
+  const hasD=hasDlg(l);$("tabDlg").hidden=!hasD;$("nTalk").textContent=hasD?"5":"4";$("lWords").textContent=l.w.map(w=>w.en).join(", ");
+}
+function renderCard(){
+  const l=list(),w=cur();
+  $("cTopic").textContent="Bài "+les().gno+" · "+w.tn;$("cPos").textContent=(S.idx+1)+" / "+l.length;
+  $("cWord").textContent=w.en;$("cPic").innerHTML=pic(w);$("cIpa").textContent=w.ipa;
+  $("cDone").innerHTML=S.learned[w.id]?'<span class="badge">Đã thuộc</span>':S.weak&&S.weak[w.id]?'<span class="badge bad">Chưa thuộc · cần ôn lại</span>':"";
+  $("cVi").textContent=w.vi;$("cVi").classList.add("hid");
+  const re=new RegExp("("+w.en.replace(/[.?!]+$/,"").replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\w*)","i");
+  $("cUses").innerHTML=w.xs.map((x,i)=>'<li><button class="play" data-ex="'+i+'" aria-label="Nghe câu '+(i+1)+'">'+SPK+'</button><div><div class="en">'+esc(x.en).replace(re,"<b>$1</b>")+'</div><div class="tv">'+esc(x.vi)+'</div></div><div class="row" style="gap:6px"><button class="mini" data-pr="'+i+'">Đọc câu này</button><button class="mini" data-gr>Ngữ pháp</button></div>'+grBox(x.en)+'</li>').join("");
+  $("sHeard").textContent="";$("sScore").textContent="";$("sNote").textContent=canMic()?"Máy nghe được gì sẽ hiện ở đây. Từ đúng màu xanh, từ thiếu màu đỏ.":"Mic cần Chrome hoặc Edge. Bạn vẫn nghe và đọc theo được.";
+  for(const b of $("seg").children)b.setAttribute("aria-pressed",b.dataset.m===(S.mode||"word"));showBest();
+}
+function go(d){const n=list().length;S.idx=(S.idx+d+n)%n;save();renderCard()}
+function renderList(){
+  const raw=$("q").value||"",q=norm(raw);const l=q?W.filter(w=>norm(w.en+" "+w.vi).includes(q)||w.vi.toLowerCase().includes(raw.toLowerCase())):list();
+  $("lBody").innerHTML=l.length?l.map(w=>{const b=S.best[w.id];return '<tr><td><div class="pic sm">'+pic(w)+'</div><button class="play" data-say="'+esc(w.id)+'" aria-label="Nghe '+esc(w.en)+'">'+SPK+'</button></td><td><b>'+esc(w.en)+'</b><br><span class="ipa">'+esc(w.ipa)+"</span></td><td>"+esc(w.vi)+'</td><td class="hideS">'+w.xs.map(x=>esc(x.en)+'<br><span class="ipa">'+esc(x.vi)+"</span>").join("<br>")+'</td><td class="num">'+(b!=null?b+"%":"–")+'</td><td><input class="ck" type="checkbox" data-ck="'+esc(w.id)+'" aria-label="Đã thuộc '+esc(w.en)+'"'+(S.learned[w.id]?" checked":"")+">"+(S.weak&&S.weak[w.id]?'<span class="wk">Chưa thuộc</span>':"")+"</td></tr>"}).join(""):'<tr><td colspan="6">Không tìm thấy từ nào.</td></tr>';
+}
+// ---------- quiz ----------
+let Q={w:null,done:false,ok:0,n:0,last:null};
+function newQ(){
+  const l=list();let src=l.filter(w=>w!==Q.last);if(!src.length)src=l;
+  const w=src[Math.floor(Math.random()*src.length)];Q.last=w;
+  const pool=W.filter(x=>x.t===w.t&&x.lv===w.lv&&x.id!==w.id&&x.vi!==w.vi).sort(()=>Math.random()-.5);
+  const opts=[w].concat(pool.slice(0,3)).sort(()=>Math.random()-.5);
+  Q.w=w;Q.done=false;$("qRow").innerHTML="";$("qTopic").textContent="Bài "+les().gno+" · "+w.tn;$("qPrompt").textContent="Nghe và chọn nghĩa đúng";
+  $("qOpts").innerHTML=opts.map(o=>'<button class="opt" data-id="'+esc(o.id)+'">'+esc(o.vi)+"</button>").join("");
+  $("qNote").textContent='Bấm "Nghe lại" nếu chưa nghe rõ.';
+}
+function answer(id,btn){
+  if(Q.done)return;Q.done=true;Q.n++;const ok=id===Q.w.id;if(ok)Q.ok++;
+  for(const b of $("qOpts").children){if(b.dataset.id===Q.w.id)b.classList.add("y");else if(b===btn)b.classList.add("n")}
+  $("qPrompt").textContent=Q.w.en+"  "+Q.w.ipa;$("qRow").innerHTML='<div class="pic md">'+pic(Q.w)+"</div>";$("qScore").textContent="Đúng "+Q.ok+" / "+Q.n;
+  $("qNote").textContent=(ok?"Đúng rồi! ":"Chưa đúng. ")+"Ví dụ: "+Q.w.xs[0].en+" ("+Q.w.xs[0].vi+")";speak(Q.w.en);
+}
+
+// ---------- conversation with AI ----------
+let sample=null,K={les:null,turns:[],busy:false,used:{},hint:null,done:false,ac:null};
+const maxT=()=>les().lv>=2?10:6;
+const hasDlg=l=>l.lv>=2&&!!DLG[l.t];
+function usedIn(text,w){const t=" "+norm(text)+" ",e=norm(w.en);return t.includes(" "+e)}
+function prompt(){
+  const l=les(),sc=SCENE[l.t],un=l.w.filter(w=>!K.used[w.id]).map(w=>w.en);
+  const tr=K.turns.map(m=>(m.r==="ai"?"YOU: ":"LEARNER: ")+m.en).join("\n");
+  const me=K.turns.filter(m=>m.r==="me").length;
+  return "You are a role-play partner helping a Vietnamese construction site engineer practise spoken English for underground works (bored piles, diaphragm walls, basements, tunnels).\n"+
+  "Scenario: "+sc.en+" The learner plays the contractor's site engineer.\n"+
+  "Lesson target words: "+l.w.map(w=>w.en).join(", ")+".\nTarget words the learner has NOT used yet: "+(un.join(", ")||"none")+".\n"+
+  (les().lv>=2?"Rules: stay in role; use natural site English (B1 to B2 level); 2 or 3 sentences per turn, give some detail or a small problem to solve, then ONE question":"Rules: stay in role; use simple, natural site English (about B1 level); 1 or 2 short sentences, then ONE question")+" that pushes the learner to use one unused target word. Use target words yourself naturally. "+
+  (me>=maxT()?"The learner has answered "+me+" times: now close the conversation politely in one or two sentences, ask no question, and set done to true.":"Do not end the conversation yet.")+"\n"+
+  (me?"Also judge the learner's LAST message: is it understandable and correct English for a site? If there are grammar or word-choice mistakes, give a corrected natural version and a short explanation in Vietnamese. Ignore missing punctuation and capital letters (it is speech-to-text).":"This is the start: greet the learner in role and ask the first question. Set ok to true, corrected and note_vi to empty strings.")+"\n"+
+  'Reply with ONLY one JSON object, no other text: {"reply":"your line in English","reply_vi":"Vietnamese translation of your line","ok":true,"corrected":"corrected learner sentence or empty","note_vi":"short Vietnamese explanation or empty","hint_en":"one natural example answer the learner could say next, using an unused target word","hint_vi":"its Vietnamese translation","done":false}\n'+
+  (tr?"Conversation so far:\n"+tr:"");
+}
+function parseJ(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("bad");return JSON.parse(t.slice(a,b+1))}
+async function aiTurn(){
+  K.busy=true;renderTalk(true);
+  try{
+    const r=await sample(prompt(),{cache:false,modelTier:"quick"});
+    const j=parseJ(r.text||"");
+    const lastMe=[...K.turns].reverse().find(m=>m.r==="me");
+    if(lastMe&&j.ok===false&&j.corrected)lastMe.fb={ok:false,c:String(j.corrected),n:String(j.note_vi||"")};
+    else if(lastMe)lastMe.fb={ok:true,c:"",n:String(j.note_vi||"")};
+    K.turns.push({r:"ai",en:String(j.reply||""),vi:String(j.reply_vi||"")});
+    K.hint=j.hint_en?{en:String(j.hint_en),vi:String(j.hint_vi||"")}:null;K.showHint=false;
+    const me=K.turns.filter(m=>m.r==="me").length;
+    if(j.done||me>=maxT())finishTalk();
+    K.busy=false;renderTalk();
+    if($("kAuto").checked&&j.reply)speak(String(j.reply));
+  }catch(e){
+    K.busy=false;renderTalk();
+    const code=e&&e.code;$("kDone").innerHTML='<p class="note">'+(code==="rate_limited"?"AI đang bận, đợi một lát rồi bấm Gửi lại.":code==="not_granted"?"Bạn chưa cho phép dùng AI trên trang này.":"AI trả lời lỗi. Bấm Gửi lại hoặc Làm lại từ đầu.")+"</p>";
+    K.retry=true;
+  }
+}
+function finishTalk(){
+  const l=les();K.done=true;
+  S.talk[l.id]={turns:K.turns.filter(m=>m.r==="me").length,used:Object.keys(K.used),at:Date.now()};save();renderTopics();
+}
+function startTalk(){
+  if(!sample||K.busy)return;
+  K={les:S.les,turns:[],busy:false,used:{},hint:null,done:false};$("kDone").innerHTML="";aiTurn();
+}
+function send(){
+  const v=$("kIn").value.trim();if(!v||K.busy||K.done)return;
+  if(K.retry&&!v){K.retry=false;aiTurn();return}
+  K.retry=false;$("kIn").value="";
+  K.turns.push({r:"me",en:v});
+  for(const w of les().w)if(usedIn(v,w))K.used[w.id]=true;
+  aiTurn();
+}
+function renderTalk(wait){
+  const l=les(),sc=SCENE[l.t];
+  if(K.les!==S.les)K={les:S.les,turns:[],busy:false,used:{},hint:null,done:false};
+  $("kScene").innerHTML='<span class="who">Bạn nói chuyện với: '+esc(sc.who)+".</span> "+esc(sc.vi);
+  $("kWords").innerHTML=l.w.map(w=>'<span class="'+(K.used[w.id]?"u":"")+'" title="'+esc(w.vi)+'">'+esc(w.en)+"</span>").join("");
+  const started=K.turns.length>0;
+  $("kStartBox").hidden=started;$("kInBox").hidden=!started||K.done;
+  $("kAvail").textContent=sample?(S.talk[l.id]?"Bài này bạn đã hội thoại "+S.talk[l.id].turns+" lượt. Có thể luyện lại.":"AI sẽ đóng vai và hỏi bạn khoảng "+maxT()+" câu."):"Hội thoại AI chỉ chạy khi mở bằng link Claude (không chạy khi mở file trong máy).";
+  $("kStart").disabled=!sample;
+  let h="";
+  for(const m of K.turns){
+    if(m.r==="ai")h+='<div class="msg ai"><div class="row" style="gap:4px"><button class="play" data-sp="'+esc(m.en)+'" aria-label="Nghe">'+SPK+'</button><span class="en" style="font-weight:500">'+esc(m.en)+'</span></div><div class="tv">'+esc(m.vi)+"</div></div>";
+    else{h+='<div class="msg me">'+esc(m.en)+"</div>";
+      if(m.fb)h+=m.fb.ok?'<div class="fb ok"><b>Tốt.</b> '+esc(m.fb.n||"Câu của bạn rõ ràng, dùng được.")+"</div>":'<div class="fb fix"><b>Nên nói:</b> <span class="en" style="font-size:16px">'+esc(m.fb.c)+'</span> <button class="mini" data-sp="'+esc(m.fb.c)+'">Nghe</button><br>'+esc(m.fb.n)+"</div>"}
+  }
+  if(wait)h+='<div class="msg ai"><span class="dots">AI đang trả lời…</span></div>';
+  if(K.hint&&K.showHint&&!K.done)h+='<div class="hint">Gợi ý: <b>'+esc(K.hint.en)+'</b> <button class="mini" data-sp="'+esc(K.hint.en)+'">Nghe</button><br>'+esc(K.hint.vi)+"</div>";
+  $("kLog").innerHTML=h;$("kLog").scrollTop=$("kLog").scrollHeight;
+  $("kSend").disabled=$("kMic").disabled=!!wait||K.busy;
+  if(K.done){const u=l.w.filter(w=>K.used[w.id]);$("kDone").innerHTML='<div class="done-box"><h3>Xong bài '+l.gno+'!</h3><p style="margin:0">Bạn đã dùng '+u.length+"/"+l.w.length+" từ của bài"+(u.length?": "+esc(u.map(w=>w.en).join(", ")):"")+'.</p><div class="row" style="margin-top:10px"><button class="btn" id="kAgain">Hội thoại lại</button>'+(L[L.indexOf(l)+1]?'<button class="btn dark" id="kNextL">Sang bài '+(l.gno+1)+" →</button>":"")+"</div></div>"}
+}
+
+function setView(v){S.view=v;for(const t of document.querySelectorAll(".tab"))t.setAttribute("aria-selected",t.dataset.v===v);for(const x of["card","quiz","speak","dlg","talk","list","test"])$("v-"+x).hidden=x!==v;if(v==="quiz"&&(!Q.w||!list().includes(Q.w)))newQ();if(v==="list")renderList();if(v==="talk")renderTalk();if(v==="speak")renderSpeak();if(v==="dlg")renderDlg();if(v==="test")renderTest();save()}
+function pickLesson(id){if(M)micStop();S.les=id;S.idx=0;Q.w=null;save();renderTopics();renderCard();renderList();if(S.view==="quiz")newQ();if(S.view==="talk"){$("kDone").innerHTML="";renderTalk()}P.i=0;if(S.view==="speak")renderSpeak();if(S.view==="test"&&!TQ.on)renderTest();if(S.view==="dlg"){if(hasDlg(les()))renderDlg();else setView("card")}}
+
+// ---------- events ----------
+$("topics").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;S.topic=b.dataset.k;const first=L.find(l=>l.lv===S.lv&&l.t===S.topic&&!lesDone(l))||L.find(l=>l.lv===S.lv&&l.t===S.topic);pickLesson(first.id)});
+$("lvl").addEventListener("click",e=>{const b=e.target.closest("[data-lv]");if(!b)return;S.lv=+b.dataset.lv;if(!topicsOf(S.lv).some(t=>t.k===S.topic))S.topic="pile";const first=L.find(l=>l.lv===S.lv&&l.t===S.topic&&!lesDone(l))||L.find(l=>l.lv===S.lv&&l.t===S.topic);if(S.view==="dlg"&&!hasDlg(first))S.view="card";pickLesson(first.id);setView(S.view)});
+$("lessons").addEventListener("click",e=>{const b=e.target.closest(".les");if(b)pickLesson(b.dataset.l)});
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(b)setView(b.dataset.v)});
+$("bPlay").onclick=()=>speak(cur().en);
+$("bSlow").onclick=()=>speak(cur().en,true);
+$("cVi").onclick=()=>$("cVi").classList.remove("hid");
+$("cUses").addEventListener("click",e=>{if(grClick(e))return;const p=e.target.closest("[data-ex]");if(p){speak(cur().xs[+p.dataset.ex].en);return}const r=e.target.closest("[data-pr]");if(r){S.mode=r.dataset.pr==="0"?"ex":"ex2";save();renderCard();$("bMic").scrollIntoView({block:"center",behavior:"smooth"})}});
+$("bPrev").onclick=()=>go(-1);$("bNext").onclick=()=>go(1);
+$("bKnow").onclick=()=>{S.learned[cur().id]=true;if(S.weak)delete S.weak[cur().id];save();renderTopics();if(S.idx===list().length-1&&list().every(w=>S.learned[w.id])){renderCard();$("sNote").textContent="Bạn đã thuộc hết từ của bài này. Tiếp theo: bước 2 Nghe chọn nghĩa, bước 3 Luyện nói câu, bước 4 Hội thoại với AI.";return}go(1)};
+$("bAgain").onclick=()=>{delete S.learned[cur().id];save();renderTopics();go(1)};
+const cardMic=()=>{$("sHeard").textContent="";$("sScore").textContent="";micStart($("bMic"),"Bấm rồi đọc",t=>$("sHeard").textContent=t,grade,m=>$("sNote").textContent=m)};
+$("bMic").onclick=cardMic;
+$("seg").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(b){S.mode=b.dataset.m;save();renderCard()}});
+$("qPlay").onclick=()=>Q.w&&speak(Q.w.en);$("qSlow").onclick=()=>Q.w&&speak(Q.w.en,true);
+$("qNext").onclick=()=>{newQ();speak(Q.w.en)};
+$("qOpts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b)answer(b.dataset.id,b)});
+$("q").addEventListener("input",renderList);
+$("lBody").addEventListener("click",e=>{const p=e.target.closest("[data-say]");if(p){const w=W.find(x=>x.id===p.dataset.say);if(w)speak(w.en)}});
+$("lBody").addEventListener("change",e=>{const c=e.target.closest("[data-ck]");if(!c)return;if(c.checked){S.learned[c.dataset.ck]=true;if(S.weak)delete S.weak[c.dataset.ck]}else delete S.learned[c.dataset.ck];renderList();save();renderTopics();renderCard()});
+$("pPlay").onclick=()=>speak(sents()[P.i].en);$("pSlow").onclick=()=>speak(sents()[P.i].en,true);
+$("pPrev").onclick=()=>{if(M)micStop();const n=sents().length;P.i=(P.i-1+n)%n;renderSpeak()};
+$("pNext").onclick=()=>{if(M)micStop();P.i=(P.i+1)%sents().length;renderSpeak()};
+$("pMic").onclick=()=>{$("pScore").textContent="";micStart($("pMic"),"Bấm rồi đọc câu",t=>{$("pRes").innerHTML='<p style="margin:0">Đang nghe: <b>'+esc(t)+"</b></p>"},gradeSent,m=>{$("pRes").innerHTML='<p class="note" style="margin:0">'+esc(m)+"</p>"})};
+$("pGr").addEventListener("click",grClick);
+$("pRes").addEventListener("click",e=>{const p=e.target.closest("[data-sp]");if(p)speak(p.dataset.sp)});
+$("sHeard").addEventListener("click",e=>{const p=e.target.closest("[data-sp]");if(p)speak(p.dataset.sp)});
+$("dAll").onclick=playAll;
+$("dStop").onclick=()=>{D.stop=true;D.on=-1;if(tts)try{tts.stop()}catch(e){}if("speechSynthesis" in window)speechSynthesis.cancel();renderDlg()};
+$("dVi").onchange=renderDlg;
+$("dList").addEventListener("click",e=>{if(grClick(e))return;const p=e.target.closest("[data-dp]");if(p){speak(DLG[les().t].l[+p.dataset.dp][1]);return}
+  const m=e.target.closest("[data-dm]");if(m){const i=+m.dataset.dm,line=DLG[les().t].l[i][1],out=$("dr"+i);
+    micStart(m,"Đọc",t=>{out.innerHTML='<p style="margin:4px 0">Đang nghe: <b>'+esc(t)+"</b></p>"},h=>{if(!h.trim()){out.innerHTML='<p class="note">Chưa nghe thấy gì.</p>';return}const a=align(line,h);const k="dlg:"+les().t+":"+i;if(!(S.best[k]>=a.score)){S.best[k]=a.score;save()}out.innerHTML='<p style="margin:4px 0"><b style="font-size:22px;color:'+(a.score>=85?"var(--ok)":a.score>=60?"var(--ink)":"var(--bad)")+'">'+a.score+'%</b> Bạn nói: '+esc(h)+"</p>"+alignHTML(a)},msg=>{out.innerHTML='<p class="note">'+esc(msg)+"</p>"})}});
+$("dList").addEventListener("click",e=>{const p=e.target.closest(".errs [data-sp]");if(p)speak(p.dataset.sp)});
+$("tBox").addEventListener("click",e=>{
+  const t=e.target;const q=TQ.on&&TQ.qs[TQ.i];
+  const sc=t.closest("[data-sc]");if(sc){S.tscope=sc.dataset.sc;save();renderTest();return}
+  const go=t.closest("[data-go]");if(go){goWord(go.dataset.go);return}
+  const sp=t.closest("[data-sp]");if(sp){speak(sp.dataset.sp);return}
+  const sps=t.closest("[data-sps]");if(sps){speak(sps.dataset.sps,true);return}
+  if(t.closest("#tGo")||t.closest("#tAgain")){startTest();return}
+  if(t.closest("#tBack")){TQ.on=false;renderTest();return}
+  if(t.closest("#tNext")){TQ.i++;if(TQ.i>=TQ.qs.length)finishTest();renderTest();return}
+  if(!q)return;
+  const o=t.closest(".opt");if(o&&!TQ.answered){const ok=o.dataset.id===q.w.id;if(!ok)o.classList.add("n");tAnswer(ok);return}
+  if(t.closest("#tSkip")){if(M)micStop();tAnswer(false);return}
+  if(t.closest("#tCheck")){const v=norm($("tIn").value),tg=norm(q.w.en);tAnswer(v===tg||(tg.length>5&&lev(v,tg)<=1),'Bạn gõ: "'+esc($("tIn").value)+'".');return}
+  if(t.closest("#tMic")){const target=q.t==="saySent"?q.w.xs[0].en:q.w.en,need=q.t==="saySent"?75:70;
+    micStart($("tMic"),q.t==="saySent"?"Bấm rồi đọc":"Bấm rồi nói",tx=>{const f=$("tFb");f.hidden=false;f.innerHTML="Đang nghe: <b>"+esc(tx)+"</b>"},h=>{if(!h.trim()){$("tFb").innerHTML="Chưa nghe thấy gì, bấm mic và nói lại.";return}const a=align(target,h);const ok=a.score>=need||norm(h).includes(norm(target));tAnswer(ok,"Bạn nói: <b>"+esc(h)+"</b> ("+a.score+"%)"+(ok?"":alignHTML(a)))},m=>{const f=$("tFb");f.hidden=false;f.textContent=m})}
+});
+$("tBox").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="tIn")$("tCheck").click()});
+$("goTest").onclick=()=>{setView("test");$("v-test").scrollIntoView({block:"start",behavior:"smooth"})};
+$("micCopy").onclick=()=>{const link=inArt?APP_LINK:location.href;const done=()=>$("micCopied").textContent="Đã sao chép. Mở Chrome/Safari rồi dán vào thanh địa chỉ.";
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(done).catch(()=>{$("micCopied").textContent=link});else $("micCopied").textContent=link};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mrec]");if(b)toggleRec(b)});
+document.addEventListener("change",e=>{const inp=e.target.closest("input[data-rec]");if(!inp||!inp.files||!inp.files[0])return;const url=URL.createObjectURL(inp.files[0]);const out=inp.closest("[data-recbox]").querySelector(".recout");if(out)out.innerHTML='<audio controls src="'+url+'" style="max-width:260px;height:40px"></audio><span class="note" style="margin:0">So với giọng mẫu: bấm Nghe rồi nghe lại bản của bạn.</span>';inp.value=""});
+$("kStart").onclick=startTalk;
+$("kSend").onclick=()=>{if(K.retry&&!$("kIn").value.trim()){K.retry=false;$("kDone").innerHTML="";aiTurn();return}$("kDone").innerHTML="";send()};
+$("kIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("kSend").click()}});
+$("kMic").onclick=()=>micStart($("kMic"),"Nói",t=>$("kIn").value=t,t=>{$("kIn").value=t;if(t)$("kSend").click()},m=>{$("kDone").innerHTML='<p class="note">'+esc(m)+"</p>"});
+$("kHint").onclick=()=>{K.showHint=true;renderTalk()};
+$("kReset").onclick=()=>{K={les:null,turns:[],used:{},done:false};$("kDone").innerHTML="";renderTalk()};
+$("v-talk").addEventListener("click",e=>{const p=e.target.closest("[data-sp]");if(p){speak(p.dataset.sp);return}if(e.target.id==="kAgain"){$("kDone").innerHTML="";startTalk()}else if(e.target.id==="kNextL"){const i=L.indexOf(les());S.topic=L[i+1].t;S.lv=L[i+1].lv;pickLesson(L[i+1].id);setView("card")}});
+document.addEventListener("keydown",e=>{if(S.view!=="card"||e.target.closest("input,textarea"))return;if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1);else if(e.key===" "){e.preventDefault();speak(cur().en)}else if(e.key==="m"||e.key==="M")cardMic();else if(e.key==="Enter")$("cVi").classList.remove("hid")});
+
+setTimeout(()=>{if(!dictChecked){dictChecked=true;micBan();renderCard()}},4000);micBan();
+$("lvl").innerHTML=LVS.map(v=>'<button data-lv="'+v+'" aria-pressed="false">Level '+v+"</button>").join("");renderTopics();renderCard();renderList();if(S.view==="dlg"&&!hasDlg(les()))S.view="card";setView(S.view||"card");
+
+// ---------- Claude capabilities (only when opened as a claude.ai link) ----------
+if(window.claude&&window.claude.use){
+  window.claude.use("tts").then(t=>{if(t)tts=t}).catch(()=>{});
+  window.claude.use("sample").then(s=>{if(s){sample=s;renderTalk();renderCard();if(S.view==="speak")renderSpeak();if(S.view==="dlg")renderDlg()}}).catch(()=>{});
+  window.claude.use("dictation").then(d=>{dictChecked=true;if(!d){micBan();renderCard();return}dict=d;micBan();
+    d.onPartial(({text})=>{if(!M)return;M.part=text;M.onText((M.buf+" "+text).trim())});
+    d.onFinal(({text})=>{if(!M)return;M.buf=(M.buf+" "+text).trim();M.part="";M.onText(M.buf)});
+    d.onState(({state})=>{if(state==="idle")micEnd()});
+    renderCard()}).catch(()=>{});
+  Promise.all([window.claude.use("db"),window.claude.use("user")]).then(async([db,user])=>{
+    if(!db||!user)return;const id=await user.id();if(!id)return;
+    dbDoc=db.collection("data/users/"+id).doc("progress");
+    const snap=await dbDoc.get();
+    if(snap.exists){const r=snap.data();Object.assign(S.learned,r.learned||{});Object.assign(S.talk,r.talk||{});Object.assign(S.weak,r.weak||{});for(const k in S.weak)if(S.learned[k])delete S.learned[k];if((r.tests||[]).length>S.tests.length)S.tests=r.tests;for(const k in r.best||{})S.best[k]=Math.max(S.best[k]||0,r.best[k]);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderTopics();renderCard();renderList()}
+    dbReady=true;dirty=true;flush();$("foot").textContent="Tiến độ được lưu vào tài khoản Claude của bạn, mở trên máy khác vẫn còn.";
+  }).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
