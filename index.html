@@ -355,7 +355,7 @@ footer{color:var(--mute);font-size:14px;padding:28px 0 40px}
     </div>
   </section>
 
-  <footer id="foot">Tiến độ được lưu trên thiết bị này.</footer>
+  <footer><span id="foot">Tiến độ được lưu trên thiết bị này.</span> <span class="note" style="opacity:.7">· Phiên bản 17/12 (v4)</span></footer>
 </main>
 
 <script>
@@ -1228,15 +1228,26 @@ function micBan(){const b=$("micBan");if(!b)return;const show=dictChecked&&!canM
   for(const id of["bMic","pMic"])if($(id))$(id).hidden=show;for(const id of["sRec","pRec"])if($(id))$(id).innerHTML=show?recBox():""}
 const canRec=()=>!inArt&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 let REC=null;
-async function toggleRec(btn){
-  if(REC){REC.r.stop();return}
-  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const r=new MediaRecorder(st),ch=[];REC={r,btn};
+// iPhone: asking for the mic again after its tracks were stopped often fails, so keep one stream and reuse it
+let RST=null;
+const liveSt=()=>RST&&RST.getAudioTracks().some(t=>t.readyState==="live");
+function releaseSt(){if(RST){RST.getTracks().forEach(t=>t.stop());RST=null}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!REC)releaseSt()});
+function toggleRec(btn){
+  if(REC){try{REC.r.stop()}catch(e){REC=null}return}
+  const out=btn.closest("[data-recbox]").querySelector(".recout");
+  const go=st=>{RST=st;let r;try{r=new MediaRecorder(st)}catch(e){releaseSt();if(out)out.textContent="Không ghi âm được, bấm lại để thử.";return}
+    const ch=[];REC={r,btn};
     btn.classList.add("rec");btn.querySelector("span").textContent="Đang ghi… bấm để dừng";
-    r.ondataavailable=e=>ch.push(e.data);
-    r.onstop=()=>{st.getTracks().forEach(t=>t.stop());REC=null;audioMode("playback");btn.classList.remove("rec");btn.querySelector("span").textContent="Ghi âm để tự nghe";
-      const url=URL.createObjectURL(new Blob(ch,{type:r.mimeType||"audio/mp4"}));const out=btn.closest("[data-recbox]").querySelector(".recout");
-      if(out)out.innerHTML='<audio controls src="'+url+'" style="max-width:260px;height:40px"></audio><span class="note" style="margin:0">Nghe mẫu rồi nghe lại bản của bạn để so.</span>'};
-    r.start()}catch(e){const out=btn.closest("[data-recbox]").querySelector(".recout");if(out)out.textContent="Không mở được micro để ghi âm. Kiểm tra quyền micro của trình duyệt."}
+    r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+    r.onstop=()=>{REC=null;btn.classList.remove("rec");btn.querySelector("span").textContent="Ghi âm để tự nghe";audioMode("playback");
+      if(!ch.length){if(out)out.textContent="Không thu được âm thanh, bấm ghi lại.";releaseSt();return}
+      const url=URL.createObjectURL(new Blob(ch,{type:r.mimeType||"audio/mp4"}));
+      if(out)out.innerHTML='<audio controls playsinline src="'+url+'" style="max-width:260px;height:40px"></audio><span class="note" style="margin:0">Nghe mẫu rồi nghe lại bản của bạn để so.</span>'};
+    r.start(250)};
+  if(liveSt()){go(RST);return}
+  releaseSt();
+  navigator.mediaDevices.getUserMedia({audio:true}).then(go).catch(e=>{if(out)out.textContent=e&&e.name==="NotAllowedError"?"Micro bị chặn. Bấm aA trên thanh địa chỉ → Cài đặt trang web → Micro → Cho phép, rồi tải lại trang.":"Không mở được micro để ghi âm, bấm lại để thử."});
 }
 function recBox(){if(canRec())return '<span data-recbox class="row" style="gap:8px"><button class="btn yel" data-mrec>'+MIC+'<span>Ghi âm để tự nghe</span></button><span class="recout row" style="gap:8px"></span></span>';return '<span data-recbox class="row" style="gap:8px"><label class="btn yel" style="cursor:pointer">'+MIC+'<span>Ghi âm để tự nghe</span><input type="file" accept="audio/*" capture="user" data-rec hidden></label><span class="recout row" style="gap:8px"></span></span>'}
 function micUI(btn,on,idle){btn.classList.toggle("rec",on);btn.classList.toggle("yel",!on);btn.querySelector("span").textContent=on?"Đang nghe… bấm để dừng":idle}
@@ -1249,7 +1260,7 @@ function micStart(btn,idle,onText,onDone,onErr){
     // stop any speech and any old recognizer first (iOS fails to start a second one otherwise)
     try{if("speechSynthesis" in window)speechSynthesis.cancel()}catch(e){}
     if(rec){const o=rec;rec=null;o.onresult=o.onerror=o.onend=o.onstart=null;try{o.abort()}catch(e){}}
-    audioMode("auto");
+    releaseSt();audioMode("auto");
     const m=M;let started=false;
     try{const R=new SR();rec=R;R.lang="en-US";R.interimResults=true;R.continuous=false;R.maxAlternatives=1;
       R.onstart=()=>{started=true};
