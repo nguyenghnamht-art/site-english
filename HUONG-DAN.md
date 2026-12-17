@@ -41,7 +41,7 @@ https://claude.ai/artifact/9YnF16A6sAoHHoGnDRp6s9
 2. Nghe chọn nghĩa
 3. Luyện nói câu
 4. Hội thoại mẫu (từ Level 2)
-5. Hội thoại với AI (chỉ có khi mở bằng link Claude; bản web GitHub và bản mở file trong máy ẩn bước này)
+5. Hội thoại với AI (link Claude: dùng Claude. Bản web GitHub / mở file trong máy: dùng Google Gemini miễn phí, cần nhập khóa API một lần)
 
 Thêm vào đó:
 - **Danh sách từ:** tìm kiếm và đánh dấu Đã thuộc.
@@ -51,3 +51,14 @@ Thêm vào đó:
 
 - Toàn bộ app nằm trong một file `index.html`, không cần cài đặt hay mạng nội bộ. Font chữ tải từ Google Fonts, nếu mất mạng thì app dùng font có sẵn của máy.
 - Tiến độ trên link Claude và tiến độ khi mở file trong máy là hai nơi lưu riêng, không tự đồng bộ với nhau.
+
+
+## Bật Hội thoại AI trên điện thoại (bản web GitHub)
+
+Link: https://nguyenghnamht-art.github.io/site-english/
+
+1. Mở https://aistudio.google.com/apikey, đăng nhập tài khoản Google.
+2. Bấm **Create API key**, sao chép khóa (dạng AIza…).
+3. Trong app, vào bước **Hội thoại với AI**, dán khóa và bấm **Lưu khóa**.
+
+Khóa chỉ lưu trong trình duyệt trên máy đó. Gói miễn phí của Google có giới hạn số lượt mỗi phút/ngày; nếu app báo "AI đang bận" thì đợi một lát. Muốn đổi khóa: bấm **Đổi / xóa khóa**. Không chia sẻ khóa cho người khác.
