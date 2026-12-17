@@ -1194,7 +1194,17 @@ const lesDone=l=>l.w.every(w=>S.learned[w.id])&&((!(window.claude&&window.claude
 
 // ---------- speech out ----------
 let tts=null;
-function nativeSpeak(text,rate){return new Promise(res=>{if(!("speechSynthesis" in window))return res();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const vs=speechSynthesis.getVoices();const v=vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));u.lang=v?v.lang:"en-GB";if(v)u.voice=v;u.rate=rate;u.onend=u.onerror=()=>res();speechSynthesis.speak(u)})}
+// iOS: after speech recognition the audio session can stay in record mode (sound goes quiet or silent); switch back to playback first
+function audioMode(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+let NS=0;
+function nativeSpeak(text,rate){return new Promise(res=>{if(!("speechSynthesis" in window))return res();
+  audioMode("playback");const my=++NS;let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(wd);res()};
+  try{speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
+  const u=new SpeechSynthesisUtterance(text);const vs=speechSynthesis.getVoices();const v=vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));u.lang=v?v.lang:"en-GB";if(v)u.voice=v;u.rate=rate;u.volume=1;u.onend=u.onerror=fin;
+  // iOS sometimes never fires onend: don't let playback hang
+  const wd=setTimeout(fin,2500+text.length*120/rate);
+  // iOS drops an utterance spoken right after cancel(): wait a moment
+  setTimeout(()=>{if(my!==NS)return fin();try{speechSynthesis.speak(u)}catch(e){fin()}},isIOS?120:0)})}
 function speak(text,slow){if(tts){return tts.speak(text,{language:"en",rate:slow?0.7:0.95}).catch(e=>{if(e&&e.code==="not_granted")tts=null;if(e&&e.code==="busy")return;return nativeSpeak(text,slow?0.6:0.9)})}return nativeSpeak(text,slow?0.6:0.9)}
 
 // ---------- speech in (shared by word practice and conversation) ----------
@@ -1223,7 +1233,7 @@ async function toggleRec(btn){
   try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const r=new MediaRecorder(st),ch=[];REC={r,btn};
     btn.classList.add("rec");btn.querySelector("span").textContent="Đang ghi… bấm để dừng";
     r.ondataavailable=e=>ch.push(e.data);
-    r.onstop=()=>{st.getTracks().forEach(t=>t.stop());REC=null;btn.classList.remove("rec");btn.querySelector("span").textContent="Ghi âm để tự nghe";
+    r.onstop=()=>{st.getTracks().forEach(t=>t.stop());REC=null;audioMode("playback");btn.classList.remove("rec");btn.querySelector("span").textContent="Ghi âm để tự nghe";
       const url=URL.createObjectURL(new Blob(ch,{type:r.mimeType||"audio/mp4"}));const out=btn.closest("[data-recbox]").querySelector(".recout");
       if(out)out.innerHTML='<audio controls src="'+url+'" style="max-width:260px;height:40px"></audio><span class="note" style="margin:0">Nghe mẫu rồi nghe lại bản của bạn để so.</span>'};
     r.start()}catch(e){const out=btn.closest("[data-recbox]").querySelector(".recout");if(out)out.textContent="Không mở được micro để ghi âm. Kiểm tra quyền micro của trình duyệt."}
@@ -1235,14 +1245,30 @@ function micStart(btn,idle,onText,onDone,onErr){
   if(!canMic()){onErr(micWhy());micBan();return}
   M={btn,idle,onText,onDone,buf:"",part:""};
   if(dict){micUI(btn,true);dict.start().catch(e=>{const m=M;M=null;micUI(btn,false,idle);onErr(e&&e.code==="not_granted"?"Mic đã bị từ chối. Bật lại quyền mic để luyện nói.":"Chưa bật được mic, thử bấm lại.")});return}
-  if(SR){try{rec=new SR();rec.lang="en-US";rec.interimResults=true;
-    rec.onresult=e=>{if(!M)return;let f="",p="";for(const r of e.results){if(r.isFinal)f+=r[0].transcript+" ";else p+=r[0].transcript}M.buf=f;M.part=p;M.onText((f+p).trim())};
-    rec.onerror=e=>onErr("Lỗi mic: "+e.error+". Mở bằng Chrome/Edge và cho phép mic.");
-    rec.onend=()=>micEnd();rec.start();micUI(btn,true)}catch(e){M=null;onErr("Không mở được mic.")}return}
+  if(SR){
+    // stop any speech and any old recognizer first (iOS fails to start a second one otherwise)
+    try{if("speechSynthesis" in window)speechSynthesis.cancel()}catch(e){}
+    if(rec){const o=rec;rec=null;o.onresult=o.onerror=o.onend=o.onstart=null;try{o.abort()}catch(e){}}
+    audioMode("auto");
+    const m=M;let started=false;
+    try{const R=new SR();rec=R;R.lang="en-US";R.interimResults=true;R.continuous=false;R.maxAlternatives=1;
+      R.onstart=()=>{started=true};
+      R.onresult=e=>{if(rec!==R||M!==m)return;let f="",p="";for(const x of e.results){if(x.isFinal)f+=x[0].transcript+" ";else p+=x[0].transcript}m.buf=f;m.part=p;m.onText((f+p).trim())};
+      R.onerror=e=>{if(rec!==R)return;const c=e.error;if(c==="no-speech"||c==="aborted")return;
+        onErr(c==="not-allowed"||c==="service-not-allowed"?"Mic bị chặn. Vào Cài đặt → Safari → Micro (hoặc bấm aA trên thanh địa chỉ → Cài đặt trang web) và chọn Cho phép, rồi tải lại trang.":c==="audio-capture"?"Micro đang bận (có thể app khác đang dùng). Đợi 1 giây rồi bấm lại.":"Lỗi mic: "+c+". Bấm lại để thử.")};
+      R.onend=()=>{if(rec===R)rec=null;R.onresult=R.onerror=R.onend=null;if(M===m)micEnd();audioMode("playback")};
+      R.start();micUI(btn,true);
+      // watchdog: if iOS never starts or never ends, reset so the next tap works
+      setTimeout(()=>{if(!started&&M===m&&rec===R){try{R.abort()}catch(e){}rec=null;micEnd()}},4000);
+      setTimeout(()=>{if(M===m&&rec===R){try{R.stop()}catch(e){}setTimeout(()=>{if(M===m){try{R.abort()}catch(e){}rec=null;micEnd()}},1500)}},20000);
+    }catch(e){rec=null;M=null;micUI(btn,false,idle);onErr("Không mở được mic, bấm lại để thử.")}return}
   M=null;onErr("Trình duyệt này không nhận giọng nói. Hãy dùng Chrome hoặc Edge.");
 }
 function micEnd(){if(!M)return;const m=M;M=null;micUI(m.btn,false,m.idle);m.onDone((m.buf+" "+m.part).trim())}
-async function micStop(){if(!M)return;if(dict){try{await dict.stop()}catch(e){}micEnd()}else if(rec)rec.stop()}
+async function micStop(){if(!M)return;if(dict){try{await dict.stop()}catch(e){}micEnd();return}
+  const m=M,R=rec;if(!R){micEnd();return}try{R.stop()}catch(e){}
+  // iOS may not fire onend after stop(): force it
+  setTimeout(()=>{if(M===m){if(rec===R){try{R.abort()}catch(e){}rec=null}micEnd();audioMode("playback")}},1500)}
 
 // ---------- word practice ----------
 function mi(){return S.mode==="ex"?0:S.mode==="ex2"?1:-1}
@@ -1606,6 +1632,8 @@ $("goTest").onclick=()=>{setView("test");$("v-test").scrollIntoView({block:"star
 $("micCopy").onclick=()=>{const link=inArt?APP_LINK:location.href;const done=()=>$("micCopied").textContent="Đã sao chép. Mở Chrome/Safari rồi dán vào thanh địa chỉ.";
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(done).catch(()=>{$("micCopied").textContent=link});else $("micCopied").textContent=link};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-mrec]");if(b)toggleRec(b)});
+// iOS only plays speech started by a tap: unlock it on the first tap so later auto-reading (AI replies, dialogues) has sound
+let ttsUnlocked=false;document.addEventListener("touchend",()=>{if(ttsUnlocked||!("speechSynthesis" in window))return;ttsUnlocked=true;try{audioMode("playback");const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}},{passive:true});
 document.addEventListener("change",e=>{const inp=e.target.closest("input[data-rec]");if(!inp||!inp.files||!inp.files[0])return;const url=URL.createObjectURL(inp.files[0]);const out=inp.closest("[data-recbox]").querySelector(".recout");if(out)out.innerHTML='<audio controls src="'+url+'" style="max-width:260px;height:40px"></audio><span class="note" style="margin:0">So với giọng mẫu: bấm Nghe rồi nghe lại bản của bạn.</span>';inp.value=""});
 $("kStart").onclick=startTalk;
 $("gemSave").onclick=async()=>{const k=$("gemKey").value.trim();if(!k){$("gemMsg").textContent="Bạn chưa dán khóa.";return}
