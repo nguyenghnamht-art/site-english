@@ -355,7 +355,7 @@ footer{color:var(--mute);font-size:14px;padding:28px 0 40px}
     </div>
   </section>
 
-  <footer><span id="foot">Tiến độ được lưu trên thiết bị này.</span> <span class="note" style="opacity:.7">· Phiên bản 17/12 (v4)</span></footer>
+  <footer><span id="foot">Tiến độ được lưu trên thiết bị này.</span> <span class="note" style="opacity:.7">· Phiên bản 18/12 (v5)</span></footer>
 </main>
 
 <script>
@@ -1196,11 +1196,12 @@ const lesDone=l=>l.w.every(w=>S.learned[w.id])&&((!(window.claude&&window.claude
 let tts=null;
 // iOS: after speech recognition the audio session can stay in record mode (sound goes quiet or silent); switch back to playback first
 function audioMode(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+let AMT=0;function audioRelease(){audioMode("playback");clearTimeout(AMT);AMT=setTimeout(()=>{if(!M&&!REC)audioMode("auto")},400)}
 let NS=0;
 function nativeSpeak(text,rate){return new Promise(res=>{if(!("speechSynthesis" in window))return res();
   audioMode("playback");const my=++NS;let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(wd);res()};
   try{speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
-  const u=new SpeechSynthesisUtterance(text);const vs=speechSynthesis.getVoices();const v=vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));u.lang=v?v.lang:"en-GB";if(v)u.voice=v;u.rate=rate;u.volume=1;u.onend=u.onerror=fin;
+  const u=new SpeechSynthesisUtterance(text);const vs=speechSynthesis.getVoices();const v=vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));u.lang=v?v.lang:"en-GB";if(v)u.voice=v;u.rate=rate;u.volume=1;u.onend=u.onerror=()=>{fin();if(!M&&!REC)audioMode("auto")};
   // iOS sometimes never fires onend: don't let playback hang
   const wd=setTimeout(fin,2500+text.length*120/rate);
   // iOS drops an utterance spoken right after cancel(): wait a moment
@@ -1228,26 +1229,27 @@ function micBan(){const b=$("micBan");if(!b)return;const show=dictChecked&&!canM
   for(const id of["bMic","pMic"])if($(id))$(id).hidden=show;for(const id of["sRec","pRec"])if($(id))$(id).innerHTML=show?recBox():""}
 const canRec=()=>!inArt&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 let REC=null;
-// iPhone: asking for the mic again after its tracks were stopped often fails, so keep one stream and reuse it
 let RST=null;
-const liveSt=()=>RST&&RST.getAudioTracks().some(t=>t.readyState==="live");
 function releaseSt(){if(RST){RST.getTracks().forEach(t=>t.stop());RST=null}}
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&!REC)releaseSt()});
+const fileRec='<label class="mini" style="cursor:pointer">Dùng ghi âm của điện thoại<input type="file" accept="audio/*" capture="user" data-rec hidden></label>';
 function toggleRec(btn){
   if(REC){try{REC.r.stop()}catch(e){REC=null}return}
   const out=btn.closest("[data-recbox]").querySelector(".recout");
-  const go=st=>{RST=st;let r;try{r=new MediaRecorder(st)}catch(e){releaseSt();if(out)out.textContent="Không ghi âm được, bấm lại để thử.";return}
+  const fail=msg=>{releaseSt();REC=null;audioRelease();btn.classList.remove("rec");btn.querySelector("span").textContent="Ghi âm để tự nghe";if(out)out.innerHTML='<span class="note" style="margin:0">'+msg+"</span> "+fileRec};
+  try{if("speechSynthesis" in window)speechSynthesis.cancel()}catch(e){}
+  releaseSt();audioMode("auto");
+  navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{
+    RST=st;audioMode("play-and-record");let r;try{r=new MediaRecorder(st)}catch(e){return fail("Không ghi âm được trên trình duyệt này.")}
     const ch=[];REC={r,btn};
     btn.classList.add("rec");btn.querySelector("span").textContent="Đang ghi… bấm để dừng";
     r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
-    r.onstop=()=>{REC=null;btn.classList.remove("rec");btn.querySelector("span").textContent="Ghi âm để tự nghe";audioMode("playback");
-      if(!ch.length){if(out)out.textContent="Không thu được âm thanh, bấm ghi lại.";releaseSt();return}
+    r.onerror=()=>fail("Ghi âm bị lỗi, bấm lại để thử.");
+    r.onstop=()=>{REC=null;releaseSt();audioRelease();btn.classList.remove("rec");btn.querySelector("span").textContent="Ghi âm để tự nghe";
+      if(!ch.length)return fail("Không thu được âm thanh.");
       const url=URL.createObjectURL(new Blob(ch,{type:r.mimeType||"audio/mp4"}));
       if(out)out.innerHTML='<audio controls playsinline src="'+url+'" style="max-width:260px;height:40px"></audio><span class="note" style="margin:0">Nghe mẫu rồi nghe lại bản của bạn để so.</span>'};
-    r.start(250)};
-  if(liveSt()){go(RST);return}
-  releaseSt();
-  navigator.mediaDevices.getUserMedia({audio:true}).then(go).catch(e=>{if(out)out.textContent=e&&e.name==="NotAllowedError"?"Micro bị chặn. Bấm aA trên thanh địa chỉ → Cài đặt trang web → Micro → Cho phép, rồi tải lại trang.":"Không mở được micro để ghi âm, bấm lại để thử."});
+    r.start(250);
+  }).catch(e=>fail(e&&e.name==="NotAllowedError"?"Micro bị chặn. Bấm aA trên thanh địa chỉ → Cài đặt trang web → Micro → Cho phép, rồi tải lại trang. Hoặc:":"Không mở được micro lần này. Bạn có thể:"));
 }
 function recBox(){if(canRec())return '<span data-recbox class="row" style="gap:8px"><button class="btn yel" data-mrec>'+MIC+'<span>Ghi âm để tự nghe</span></button><span class="recout row" style="gap:8px"></span></span>';return '<span data-recbox class="row" style="gap:8px"><label class="btn yel" style="cursor:pointer">'+MIC+'<span>Ghi âm để tự nghe</span><input type="file" accept="audio/*" capture="user" data-rec hidden></label><span class="recout row" style="gap:8px"></span></span>'}
 function micUI(btn,on,idle){btn.classList.toggle("rec",on);btn.classList.toggle("yel",!on);btn.querySelector("span").textContent=on?"Đang nghe… bấm để dừng":idle}
@@ -1267,8 +1269,8 @@ function micStart(btn,idle,onText,onDone,onErr){
       R.onresult=e=>{if(rec!==R||M!==m)return;let f="",p="";for(const x of e.results){if(x.isFinal)f+=x[0].transcript+" ";else p+=x[0].transcript}m.buf=f;m.part=p;m.onText((f+p).trim())};
       R.onerror=e=>{if(rec!==R)return;const c=e.error;if(c==="no-speech"||c==="aborted")return;
         onErr(c==="not-allowed"||c==="service-not-allowed"?"Mic bị chặn. Vào Cài đặt → Safari → Micro (hoặc bấm aA trên thanh địa chỉ → Cài đặt trang web) và chọn Cho phép, rồi tải lại trang.":c==="audio-capture"?"Micro đang bận (có thể app khác đang dùng). Đợi 1 giây rồi bấm lại.":"Lỗi mic: "+c+". Bấm lại để thử.")};
-      R.onend=()=>{if(rec===R)rec=null;R.onresult=R.onerror=R.onend=null;if(M===m)micEnd();audioMode("playback")};
-      R.start();micUI(btn,true);
+      R.onend=()=>{if(rec===R)rec=null;R.onresult=R.onerror=R.onend=null;if(M===m)micEnd();audioRelease()};
+      R.start();micUI(btn,true);setTimeout(()=>{if(rec===R)audioMode("play-and-record")},300);
       // watchdog: if iOS never starts or never ends, reset so the next tap works
       setTimeout(()=>{if(!started&&M===m&&rec===R){try{R.abort()}catch(e){}rec=null;micEnd()}},4000);
       setTimeout(()=>{if(M===m&&rec===R){try{R.stop()}catch(e){}setTimeout(()=>{if(M===m){try{R.abort()}catch(e){}rec=null;micEnd()}},1500)}},20000);
@@ -1279,7 +1281,7 @@ function micEnd(){if(!M)return;const m=M;M=null;micUI(m.btn,false,m.idle);m.onDo
 async function micStop(){if(!M)return;if(dict){try{await dict.stop()}catch(e){}micEnd();return}
   const m=M,R=rec;if(!R){micEnd();return}try{R.stop()}catch(e){}
   // iOS may not fire onend after stop(): force it
-  setTimeout(()=>{if(M===m){if(rec===R){try{R.abort()}catch(e){}rec=null}micEnd();audioMode("playback")}},1500)}
+  setTimeout(()=>{if(M===m){if(rec===R){try{R.abort()}catch(e){}rec=null}micEnd();audioRelease()}},1500)}
 
 // ---------- word practice ----------
 function mi(){return S.mode==="ex"?0:S.mode==="ex2"?1:-1}
